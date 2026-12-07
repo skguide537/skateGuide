@@ -1,0 +1,27 @@
+name: Temporary SkateGuide CI failure-artifact probe
+on:
+  push:
+    branches: ['ci-probe/98-failure-artifact']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+    - name: Simulate a failed browser test with synthetic output
+      run: |
+        mkdir -p test-results playwright-report
+        printf '%s\n' 'Synthetic test result for issue 98' > test-results/probe.txt
+        printf '%s\n' 'Synthetic report for issue 98' > playwright-report/probe.txt
+        exit 1
+    - name: Upload Playwright failure artifacts
+      if: failure()
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: playwright-failure-artifacts
+        path: |
+          test-results/
+          playwright-report/
+        if-no-files-found: ignore
+        retention-days: 7
