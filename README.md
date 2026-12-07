@@ -2,6 +2,8 @@
 
 A Next.js application for finding and sharing skate spots.
 
+See the [roadmap](docs/roadmap.md), [decision log](docs/decisions.md), and [contributor instructions](AGENTS.md).
+
 ## Features
 
 - Interactive map with skate spot locations
@@ -11,51 +13,51 @@ A Next.js application for finding and sharing skate spots.
 
 ## Tech Stack
 
-- Next.js 14
-- TypeScript
-- MongoDB
-- React Leaflet
-- MUI
-- JWT Authentication
+- Next.js 16, React 19, and TypeScript
+- MongoDB, React Leaflet, and MUI
+- JWT authentication
 
-## Prerequisites
+## Local development
 
-- Node.js 24 LTS (required for the supported production runtime)
-- MongoDB Atlas account or local MongoDB instance
-- Google Maps API key (for map functionality)
+Use Node.js 24 LTS and a local, disposable MongoDB 7.0 server (the version used by CI). If you have Docker and nothing listening on port 27017, start one with:
 
-## Environment Variables
-
-Create a `.env.local` file in the root directory with the following variables:
-
-```env
-MONGODB_URI=your_mongodb_connection_string
-JWT_SECRET=your_jwt_secret_key
-NEXTAUTH_SECRET=your_nextauth_secret
-NEXTAUTH_URL=http://localhost:3000
+```bash
+docker run --rm --name skateguide-mongo -d -p 127.0.0.1:27017:27017 mongo:7.0
+docker exec skateguide-mongo mongosh --quiet --eval 'db.adminCommand({ ping: 1 })'
 ```
 
-## Installation
+Wait for the ping to return `ok: 1`. An existing local MongoDB server is fine if you use fresh databases.
 
-1. Clone the repository:
 ```bash
-git clone [repository-url]
+git clone https://github.com/skguide537/skateGuide.git
 cd skateGuide
-```
-
-2. Install dependencies:
-```bash
-npm install
-```
-
-3. Set up environment variables:
-- Copy `.env.example` to `.env.local`
-- Fill in the required environment variables
-
-4. Run the development server:
-```bash
+npm ci
+cp .env.example .env.local
 npm run dev
 ```
+
+Open [localhost:3000](http://localhost:3000). `MONGO_URI` points to the local development database. Replace the development-only `JWT_SECRET` before any shared or production deployment. Geoapify powers address autocomplete/reverse geocoding, and Cloudinary handles photo uploads; leave their values empty unless you need to test those features. Basic browsing and automated checks do not need their credentials.
+
+## Verification
+
+Stop the dev server before starting the Chromium suite; it starts its own built app on port 3000. Use the local MongoDB above. Never point either test suite at a production or development database.
+
+```bash
+npm run typecheck
+npm run lint
+NEXT_TELEMETRY_DISABLED=1 npm run build
+
+MONGO_URI=mongodb://127.0.0.1:27017/skateguide_test \
+  JWT_SECRET=local-test-only npm test
+
+npx playwright install chromium
+MONGO_URI=mongodb://127.0.0.1:27017/skateguide_playwright_test \
+  JWT_SECRET=local-test-only npm run test:ui
+```
+
+Jest's dotenv setup reads `.env`, not `.env.local`; the command above explicitly supplies the test database. Playwright reads `MONGO_URI` from its process environment and rejects names other than the local `skateguide_playwright_test` database. Both suites write test records. On a Linux host missing Chromium libraries, use `npx playwright install --with-deps chromium`, as CI does.
+
+If you started the disposable Docker container above, stop it when finished: `docker stop skateguide-mongo`.
 
 ## Framework compatibility
 
@@ -63,18 +65,9 @@ SkateGuide uses Next.js 16 and React 19. Next.js request APIs are asynchronous: 
 
 The application keeps its existing custom Webpack configuration and standalone server output. The development and production build scripts opt into Webpack explicitly because Next.js 16 otherwise defaults to Turbopack. Leaflet maps load through client-only dynamic imports to avoid server-side access to browser globals.
 
-The application will be available at `http://localhost:3000`
-
 ## Docker (Production)
 
-1. Copy `env.docker.example` to `.env.docker` and populate the runtime secrets:
-   - `MONGO_URI`
-   - `CLOUDINARY_CLOUD_NAME`
-   - `CLOUDINARY_API_KEY`
-   - `CLOUDINARY_API_SECRET`
-   - `CLOUDINARY_URL`
-   - `GEOAPIFY_API_KEY`
-   - `JWT_SECRET`
+1. Copy `.env.example` to `.env.docker`. Set `MONGO_URI` to a MongoDB server reachable **from the container** (the example's loopback address only works for local development), and set a production `JWT_SECRET`. Fill in Geoapify and Cloudinary values if you use those features.
 2. Build the image:
    ```bash
    docker build -t skateguide:prod .
