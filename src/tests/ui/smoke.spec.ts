@@ -82,10 +82,9 @@ test('map initializes Leaflet markers and opens a spot detail journey', async ({
   await page.goto('/map');
   const map = page.locator('#map-container .leaflet-container');
   await expect(map).toBeVisible();
-  await expect(map.locator('.leaflet-marker-icon')).toHaveCount(3);
+  await expect(map.locator('.leaflet-marker-icon')).toHaveCount(2);
 
-  // The first icon is the configured user location; the following icons are seeded spots.
-  await map.locator('.leaflet-marker-icon').nth(1).click();
+  await map.locator('.leaflet-marker-icon').first().press('Enter');
   const popup = page.locator('.leaflet-popup-content');
   await expect(popup).toBeVisible();
   await expect(popup).toContainText(parkTitle);

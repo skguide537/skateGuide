@@ -31,6 +31,14 @@ interface MapProps {
   userLocation: [number, number] | null;
 }
 
+function CenterOnUser({ position }: { position: [number, number] }) {
+  const map = useMap();
+  useEffect(() => {
+    map.setView(position, map.getZoom());
+  }, [map, position]);
+  return null;
+}
+
 // Component to handle map style changes
 function MapStyleControllerWrapper({ currentStyle, onStyleChange }: { 
   currentStyle: string; 
@@ -154,6 +162,8 @@ export default function EnhancedMap({ userLocation }: MapProps) {
             url={MapService.MAP_STYLES[currentMapStyle].url}
             attribution={MapService.MAP_STYLES[currentMapStyle].attribution}
           />
+
+          {userLocation && <CenterOnUser position={userLocation} />}
 
           {/* User Location Marker */}
           {userLocation && (

@@ -28,11 +28,14 @@ import LoginIcon from '@mui/icons-material/Login';
 import PersonAddIcon from '@mui/icons-material/PersonAdd';
 import PersonIcon from '@mui/icons-material/Person';
 import AdminPanelSettingsIcon from '@mui/icons-material/AdminPanelSettings';
-import LocationOnIcon from '@mui/icons-material/LocationOn';
-import LocationOffIcon from '@mui/icons-material/LocationOff';
-import LocationSearchingIcon from '@mui/icons-material/LocationSearching';
 import Link from 'next/link';
 import { useGeolocationContext } from '@/context/GeolocationContext';
+
+const locationFailureMessages = {
+    denied: 'Location permission denied. To try again, allow location access in your browser settings.',
+    timeout: 'Location request timed out. You can try again or keep browsing.',
+    unavailable: 'Device location is unavailable. You can keep browsing.',
+};
 
 export default function NavBar() {
     const [anchorElNav, setAnchorElNav] = React.useState<null | HTMLElement>(null);
@@ -41,7 +44,13 @@ export default function NavBar() {
     const { theme, toggleTheme } = useTheme();
     const router = useRouter();
     const pathname = usePathname();
-    const { status: geoStatus, retry: onLocationRetry, isLoading: isGeoLoading } = useGeolocationContext();
+    const geolocation = useGeolocationContext();
+    const locationBusy = geolocation.status === 'loading' || geolocation.status === 'success';
+    const locationStatus = geolocation.status === 'fallback'
+        ? locationFailureMessages[geolocation.failureReason]
+        : geolocation.status === 'loading' ? 'Requesting device location…'
+        : geolocation.status === 'success' ? 'Device location enabled for this session.'
+        : '';
 
     const handleOpenNavMenu = (event: React.MouseEvent<HTMLElement>) => {
         setAnchorElNav(event.currentTarget);
@@ -62,12 +71,6 @@ export default function NavBar() {
             window.dispatchEvent(new CustomEvent('resetToPageOne'));
         } else {
             router.push('/');
-        }
-    };
-
-    const handleLocationRetry = () => {
-        if (geoStatus === 'fallback') {
-            onLocationRetry();
         }
     };
 
@@ -94,7 +97,7 @@ export default function NavBar() {
                         noWrap
                         onClick={handleHomeClick}
                         sx={{
-                            mr: 3,
+                            mr: { xs: 1, md: 3 },
                             fontWeight: 800,
                             color: 'var(--color-accent-green)',
                             cursor: 'pointer',
@@ -112,52 +115,15 @@ export default function NavBar() {
                         🛹 SkateGuide
                     </Typography>
 
-                    {/* Location Status Icon */}
-                    <Tooltip 
-                            title={
-                                geoStatus === 'success' 
-                                    ? 'Location access is enabled.'
-                                    : 'Allow location access to see skateparks\' distance from you.'
-                            }
-                        >
-                            <IconButton
-                                onClick={handleLocationRetry}
-                                disabled={geoStatus === 'success' || isGeoLoading}
-                                sx={{
-                                    mr: 1,
-                                    color: geoStatus === 'success' 
-                                        ? 'var(--color-accent-green)' 
-                                        : 'var(--color-accent-rust)',
-                                    backgroundColor: geoStatus === 'success'
-                                        ? 'rgba(39, 174, 96, 0.1)'
-                                        : 'rgba(230, 126, 34, 0.1)',
-                                    border: `2px solid ${geoStatus === 'success' ? 'var(--color-accent-green)' : 'var(--color-accent-rust)'}`,
-                                    borderRadius: 'var(--radius-md)',
-                                    transition: 'all var(--transition-fast)',
-                                    p: 1,
-                                    cursor: geoStatus === 'fallback' ? 'pointer' : 'default',
-                                    '&:hover': {
-                                        backgroundColor: geoStatus === 'success'
-                                            ? 'rgba(39, 174, 96, 0.2)'
-                                            : 'rgba(230, 126, 34, 0.2)',
-                                        transform: geoStatus === 'fallback' ? 'translateY(-2px)' : 'none',
-                                        boxShadow: geoStatus === 'fallback' ? 'var(--shadow-md)' : 'none',
-                                    },
-                                    '&:disabled': {
-                                        opacity: 0.6,
-                                        cursor: 'default',
-                                    }
-                                }}
-                            >
-                                {geoStatus === 'loading' || isGeoLoading ? (
-                                    <LocationSearchingIcon />
-                                ) : geoStatus === 'success' ? (
-                                    <LocationOnIcon />
-                                ) : (
-                                    <LocationOffIcon />
-                                )}
-                            </IconButton>
-                    </Tooltip>
+                    <Button
+                        variant="outlined"
+                        size="small"
+                        aria-disabled={locationBusy}
+                        onClick={geolocation.requestLocation}
+                        sx={{ mr: 1, minWidth: 0, maxWidth: { xs: 92, sm: 'none' }, textTransform: 'none' }}
+                    >
+                        Use my location
+                    </Button>
 
                     {/* Theme Toggle */}
                     <Tooltip title={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}>
@@ -480,6 +446,9 @@ export default function NavBar() {
                         )}
                     </Box>
                 </Toolbar>
+                <Typography role="status" variant="body2" sx={{ pb: locationStatus ? 1 : 0 }}>
+                    {locationStatus}
+                </Typography>
             </Container>
         </AppBar>
     );
