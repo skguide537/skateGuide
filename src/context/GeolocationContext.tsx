@@ -1,17 +1,9 @@
 'use client';
 
 import React, { createContext, useContext, ReactNode } from 'react';
-import { useGeolocation, GeolocationStatus } from '@/hooks/useGeolocation';
+import { useGeolocation } from '@/hooks/useGeolocation';
 
-interface GeolocationContextType {
-    status: GeolocationStatus;
-    coords: { lat: number; lng: number } | null;
-    failureReason?: 'timeout' | 'denied' | 'unavailable';
-    retry: () => void;
-    isLoading: boolean;
-}
-
-const GeolocationContext = createContext<GeolocationContextType | undefined>(undefined);
+const GeolocationContext = createContext<ReturnType<typeof useGeolocation> | undefined>(undefined);
 
 export function GeolocationProvider({ children }: { children: ReactNode }) {
     const geolocation = useGeolocation();
@@ -23,18 +15,8 @@ export function GeolocationProvider({ children }: { children: ReactNode }) {
     );
 }
 
-export function useGeolocationContext(): GeolocationContextType {
+export function useGeolocationContext() {
     const context = useContext(GeolocationContext);
-    if (!context) {
-        // Return a default/fallback state if context is not available
-        return {
-            status: 'fallback',
-            coords: null,
-            retry: () => {},
-            isLoading: false,
-        };
-    }
+    if (!context) throw new Error('GeolocationProvider is required');
     return context;
 }
-
-

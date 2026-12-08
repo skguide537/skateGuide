@@ -20,6 +20,7 @@ import Loading from '@/components/loading/Loading';
 import { useToast } from '@/context/ToastContext';
 import { useUser } from '@/context/UserContext';
 import { useTheme } from '@/context/ThemeContext';
+import { useGeolocationContext } from '@/context/GeolocationContext';
 import { skateparkClient } from '@/services/skateparkClient';
 import { UtilityService } from '@/services/utility.service';
 import { Size, Tag, SkaterLevel } from '@/types/enums';
@@ -51,7 +52,7 @@ export default function ParkDetailsPage() {
   const [loading, setLoading] = useState(true);
   const [ratingBusy, setRatingBusy] = useState(false);
   const [userRating, setUserRating] = useState<number | null>(null);
-  const [userCoords, setUserCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const { coords: userCoords } = useGeolocationContext();
 
   // Edit state
   const [editOpen, setEditOpen] = useState(false);
@@ -66,16 +67,6 @@ export default function ParkDetailsPage() {
   const [editNewPhotos, setEditNewPhotos] = useState<FileList | null>(null);
   const [isSubmittingEdit, setIsSubmittingEdit] = useState(false);
   const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
-
-  // Get user location (consistent with home/map pages)
-  useEffect(() => {
-    if (!navigator?.geolocation) return;
-    navigator.geolocation.getCurrentPosition(
-      (pos) => setUserCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
-      () => setUserCoords(null),
-      { enableHighAccuracy: true }
-    );
-  }, []);
 
   useEffect(() => {
     if (!id) return;

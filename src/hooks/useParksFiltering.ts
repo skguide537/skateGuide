@@ -19,7 +19,8 @@ export function useParksFiltering(parks: BaseSkatepark[], userCoords: { lat: num
     const [distanceFilter, setDistanceFilter] = useState<number>(10);
     const [ratingFilterEnabled, setRatingFilterEnabled] = useState<boolean>(false);
     const [ratingFilter, setRatingFilter] = useState<number[]>([0, 5]);
-    const [sortBy, setSortBy] = useState<'distance' | 'rating' | 'recent'>('distance');
+    const [preferredSort, setPreferredSort] = useState<'distance' | 'rating' | 'recent'>('distance');
+    const sortBy = !userCoords && preferredSort === 'distance' ? 'rating' : preferredSort;
 
     // Stabilize state setter functions to prevent infinite loops
     const handleSearchChange = useCallback((term: string) => setSearchTerm(term), []);
@@ -33,7 +34,7 @@ export function useParksFiltering(parks: BaseSkatepark[], userCoords: { lat: num
     const handleDistanceFilterChange = useCallback((distance: number) => setDistanceFilter(distance), []);
     const handleRatingFilterEnabledChange = useCallback((enabled: boolean) => setRatingFilterEnabled(enabled), []);
     const handleRatingFilterChange = useCallback((rating: number[]) => setRatingFilter(rating), []);
-    const handleSortByChange = useCallback((sort: 'distance' | 'rating' | 'recent') => setSortBy(sort), []);
+    const handleSortByChange = useCallback((sort: 'distance' | 'rating' | 'recent') => setPreferredSort(sort), []);
 
     // Create filter state object for the service
     const filterState: FilterState = useMemo(() => ({

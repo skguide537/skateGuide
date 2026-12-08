@@ -1,118 +1,54 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useRef, useState } from 'react';
 import { HOME_PAGE_CONSTANTS } from '@/constants/homePage';
-import { logger } from '@/lib/logger';
 
-export type GeolocationStatus = 'loading' | 'success' | 'fallback';
 export type GeolocationFailureReason = 'timeout' | 'denied' | 'unavailable';
 
-export interface GeolocationState {
-    status: GeolocationStatus;
-    coords: { lat: number; lng: number } | null;
-    failureReason?: GeolocationFailureReason;
-}
+type GeolocationState =
+    | { status: 'idle' | 'loading'; coords: null }
+    | { status: 'success'; coords: { lat: number; lng: number } }
+    | { status: 'fallback'; coords: null; failureReason: GeolocationFailureReason };
 
-interface UseGeolocationOptions {
-    timeout?: number;
-}
+export function useGeolocation() {
+    const [state, setState] = useState<GeolocationState>({ status: 'idle', coords: null });
+    // Lock synchronously, including between activation and React's next render.
+    const requestLocked = useRef(false);
 
-export function useGeolocation(options: UseGeolocationOptions = {}) {
-    const timeoutMs = options.timeout ?? HOME_PAGE_CONSTANTS.TIMEOUTS.GEOLOCATION;
+    function requestLocation() {
+        if (requestLocked.current) return;
 
-    const [state, setState] = useState<GeolocationState>({
-        status: 'loading',
-        coords: null,
-    });
-    const geolocationSupported = useSyncExternalStore(
-        () => () => undefined,
-        () => typeof navigator !== 'undefined' && 'geolocation' in navigator,
-        () => true
-    );
-
-    const requestIdRef = useRef(0);
-
-    const startRequest = useCallback(() => {
-        if (!geolocationSupported) {
-            logger.warn('Geolocation unavailable in this environment', 'useGeolocation');
+        const geolocation = navigator.geolocation;
+        if (!geolocation) {
+            setState({ status: 'fallback', coords: null, failureReason: 'unavailable' });
             return;
         }
 
-        const currentRequestId = ++requestIdRef.current;
+        requestLocked.current = true;
+        setState({ status: 'loading', coords: null });
 
-        const timeoutId = window.setTimeout(() => {
-            if (requestIdRef.current !== currentRequestId) return;
-            logger.warn('Geolocation timed out after %dms', timeoutMs, 'useGeolocation');
-            setState({
-                status: 'fallback',
-                coords: null,
-                failureReason: 'timeout',
-            });
-        }, timeoutMs);
-
-        navigator.geolocation.getCurrentPosition(
-            position => {
-                if (requestIdRef.current !== currentRequestId) return;
-                window.clearTimeout(timeoutId);
-
+        geolocation.getCurrentPosition(
+            ({ coords }) => {
+                // Keep the successful fix for this provider's lifetime.
                 setState({
                     status: 'success',
-                    coords: {
-                        lat: position.coords.latitude,
-                        lng: position.coords.longitude,
-                    },
+                    coords: { lat: coords.latitude, lng: coords.longitude },
                 });
             },
-            error => {
-                if (requestIdRef.current !== currentRequestId) return;
-                window.clearTimeout(timeoutId);
-
-                const failureReason: GeolocationFailureReason =
-                    error.code === error.PERMISSION_DENIED ? 'denied' : 'unavailable';
-
-                logger.warn('Geolocation error', { code: error.code, message: error.message }, 'useGeolocation');
-
-                setState({
-                    status: 'fallback',
-                    coords: null,
-                    failureReason,
-                });
+            (error) => {
+                requestLocked.current = false;
+                const failureReason = error.code === error.PERMISSION_DENIED ? 'denied'
+                    : error.code === error.TIMEOUT ? 'timeout'
+                    : 'unavailable';
+                setState({ status: 'fallback', coords: null, failureReason });
             },
             {
                 enableHighAccuracy: true,
                 maximumAge: 0,
-                timeout: timeoutMs,
+                timeout: HOME_PAGE_CONSTANTS.TIMEOUTS.GEOLOCATION,
             }
         );
-    }, [timeoutMs, geolocationSupported]);
+    }
 
-    useEffect(() => {
-        if (geolocationSupported) {
-            void (async () => {
-                startRequest();
-            })();
-        }
-
-        return () => {
-            requestIdRef.current += 1;
-        };
-    }, [startRequest, geolocationSupported]);
-
-    const retry = useCallback(() => {
-        setState({ status: 'loading', coords: null });
-        startRequest();
-    }, [startRequest]);
-
-    const resolvedState = geolocationSupported ? state : {
-            status: 'fallback' as const,
-            coords: null,
-            failureReason: 'unavailable' as const,
-        };
-
-    return {
-        ...resolvedState,
-        retry,
-        isLoading: resolvedState.status === 'loading',
-    };
+    return { ...state, requestLocation };
 }
-
