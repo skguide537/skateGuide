@@ -67,6 +67,32 @@ test('homepage shows an accessible 3D loading indicator without renderer errors'
   }
 });
 
+test('homepage spot details support keyboard activation and restore focus', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: parkTitle })).toBeVisible();
+
+  const trigger = page.getByRole('button', { name: `View details for ${parkTitle}`, exact: true });
+  const focusedTrigger = trigger.and(page.locator(':focus-visible'));
+  for (let step = 0; step < 30 && !(await focusedTrigger.count()); step++) {
+    await page.keyboard.press('Tab');
+  }
+  await expect(focusedTrigger).toBeFocused();
+  await expect(trigger).toHaveJSProperty('tagName', 'BUTTON');
+  await expect(trigger).toHaveCSS('outline-style', 'solid');
+  await expect(trigger).toHaveCSS('outline-width', '2px');
+
+  const details = page.getByRole('dialog');
+  for (const key of ['Enter', 'Space']) {
+    await page.keyboard.press(key);
+    await expect(details).toBeVisible();
+    await expect(details).toContainText(spotDescription);
+
+    await page.keyboard.press('Escape');
+    await expect(details).toBeHidden();
+    await expect(trigger).toBeFocused();
+  }
+});
+
 test('spot listing filters by text and opens full spot details', async ({ page }) => {
   await page.goto('/');
   const search = page.getByPlaceholder('Search spots, tags, locations...');
