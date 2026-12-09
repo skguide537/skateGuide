@@ -9,6 +9,7 @@ import { Box, CircularProgress, Typography } from '@mui/material';
 import { useCache } from '@/context/ToastContext';
 import { skateparkClient } from '@/services/skateparkClient';
 import { logger } from '@/lib/logger';
+import { OSM_STANDARD_TILE_URL } from '@/constants/mapTiles';
 import SkateparkModal from '../modals/SkateparkModal';
 import { BaseSkatepark } from '@/types/skatepark';
 
@@ -125,7 +126,7 @@ export default function MapComponent({ userLocation }: MapProps) {
             >
                 <TileLayer
                     attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                    url={OSM_STANDARD_TILE_URL}
                 />
 
                 {userLocation && (

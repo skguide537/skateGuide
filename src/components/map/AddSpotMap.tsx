@@ -5,6 +5,7 @@ import 'leaflet/dist/leaflet.css';
 import { useEffect, useState } from 'react';
 import L from 'leaflet';
 import { logger } from '@/lib/logger';
+import { OSM_STANDARD_TILE_URL } from '@/constants/mapTiles';
 import { Box, ToggleButton, ToggleButtonGroup, Typography, Fab, Tooltip } from '@mui/material';
 import MapIcon from '@mui/icons-material/Map';
 import SatelliteIcon from '@mui/icons-material/Satellite';
@@ -213,7 +214,7 @@ export default function AddSpotMap({
         return 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
       case 'street':
       default:
-        return 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+        return OSM_STANDARD_TILE_URL;
     }
   };
 
@@ -223,7 +224,7 @@ export default function AddSpotMap({
         return '&copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community';
       case 'street':
       default:
-        return '&copy; OpenStreetMap contributors';
+        return '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
     }
   };
 
