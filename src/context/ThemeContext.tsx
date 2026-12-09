@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState, useSyncExternalStore } from 'react';
 
 type Theme = 'light' | 'dark';
 
@@ -12,9 +12,13 @@ interface ThemeContextType {
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
+// Hydration has no subscription events. React switches to the client snapshot
+// after matching the server-rendered markup.
+const subscribeToHydration = () => () => {};
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>(() => {
-    // Try to get theme from localStorage immediately if possible
+  const isHydrated = useSyncExternalStore(subscribeToHydration, () => true, () => false);
+  const [preferredTheme, setThemeState] = useState<Theme>(() => {
     if (typeof window !== 'undefined') {
       const savedTheme = localStorage.getItem('skateGuide-theme') as Theme;
       if (savedTheme) return savedTheme;
@@ -24,10 +28,13 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     }
     return 'light';
   });
+  const theme = isHydrated ? preferredTheme : 'light';
+
   useEffect(() => {
+    if (!isHydrated) return;
     document.body.setAttribute('data-theme', theme);
     localStorage.setItem('skateGuide-theme', theme);
-  }, [theme]);
+  }, [isHydrated, theme]);
 
   const toggleTheme = () => {
     setThemeState(prev => prev === 'light' ? 'dark' : 'light');
