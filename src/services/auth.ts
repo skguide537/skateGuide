@@ -1,6 +1,7 @@
 import { connectToDatabase } from '@/lib/mongodb';
 import User from '@/models/User';
 import jwt from 'jsonwebtoken';
+import { getSessionSigningSecret } from '@/lib/session-config.server';
 
 interface RegisterUserData {
     name: string;
@@ -12,6 +13,7 @@ interface RegisterUserData {
 
 export async function registerUser(userData: RegisterUserData) {
     try {
+        const secret = getSessionSigningSecret();
         const { db } = await connectToDatabase();
         const { name, email, password, photoUrl, photoId } = userData;
 
@@ -33,7 +35,7 @@ export async function registerUser(userData: RegisterUserData) {
         // Generate token
         const token = jwt.sign(
             { userId: user._id.toString() },
-            process.env.JWT_SECRET || 'your-secret-key',
+            secret,
             { expiresIn: '30d' }
         );
 
@@ -51,6 +53,7 @@ export async function registerUser(userData: RegisterUserData) {
 
 export async function loginUser(email: string, password: string) {
     try {
+        const secret = getSessionSigningSecret();
         const { db } = await connectToDatabase();
 
         // Check for user email
@@ -68,7 +71,7 @@ export async function loginUser(email: string, password: string) {
         // Generate token
         const token = jwt.sign(
             { userId: user._id.toString() }, // ✅ correct key
-            process.env.JWT_SECRET || 'your-secret-key',
+            secret,
             { expiresIn: '30d' }
         );
 

@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import jwt from 'jsonwebtoken';
+import { getSessionSigningSecret } from './session-config.server';
 import { connectToDatabase } from './mongodb';
 import { ObjectId } from 'mongodb';
 
@@ -17,7 +18,7 @@ export async function getUserFromRequest(req: NextRequest) {
     }
 
     // Verify JWT token
-    const secret = process.env.JWT_SECRET || 'your-secret-key';
+    const secret = getSessionSigningSecret();
     const decoded = jwt.verify(token, secret) as { userId: string };
 
     // Get user from database
