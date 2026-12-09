@@ -83,16 +83,6 @@ const LightSkateparkCard = memo(function LightSkateparkCard(props: LightSkatepar
                 sx={getCardStyles()}
                 title={tooltipText}
             >
-                {/* Admin Delete Button */}
-                {isAdmin && (
-                    <IconButton
-                        onClick={openDeleteDialog}
-                        sx={getDeleteButtonStyles()}
-                    >
-                        <DeleteIcon sx={{ fontSize: 16 }} />
-                    </IconButton>
-                )}
-
                 {/* Image Section */}
                 <Box sx={{ 
                     position: 'relative',
@@ -235,7 +225,8 @@ const LightSkateparkCard = memo(function LightSkateparkCard(props: LightSkatepar
                         mt: 'auto', 
                         display: 'flex', 
                         justifyContent: 'space-between', 
-                        alignItems: 'center'
+                        alignItems: 'center',
+                        ...(isAdmin && { flexWrap: 'wrap', gap: 1 })
                     }}>
                         <Chip
                             label={props.size}
@@ -266,6 +257,16 @@ const LightSkateparkCard = memo(function LightSkateparkCard(props: LightSkatepar
                                 }}
                             />
                         </Box>
+
+                        {isAdmin && (
+                            <IconButton
+                                aria-label="Delete skate spot"
+                                onClick={openDeleteDialog}
+                                sx={getDeleteButtonStyles()}
+                            >
+                                <DeleteIcon sx={{ fontSize: 16 }} />
+                            </IconButton>
+                        )}
                     </Box>
                 </CardContent>
             </Card>

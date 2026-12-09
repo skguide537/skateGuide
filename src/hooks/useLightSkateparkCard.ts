@@ -141,14 +141,11 @@ export const useLightSkateparkCard = (
 
   // Get delete button styles
   const getDeleteButtonStyles = useCallback(() => ({
-    position: 'absolute' as const,
-    top: 8,
-    right: 8,
     backgroundColor: 'rgba(220, 53, 69, 0.9)',
     color: 'white',
     width: 32,
     height: 32,
-    zIndex: 10,
+    ml: 'auto',
     '&:hover': {
       backgroundColor: 'var(--color-error)',
       transform: 'scale(1.1)',

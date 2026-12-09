@@ -8,6 +8,11 @@ export const loginFixture = {
   password: 'SkateGuide-E2E-2026!',
 };
 
+export const adminFixture = {
+  email: 'playwright.e2e.mobile-admin@example.com',
+  password: loginFixture.password,
+};
+
 const testUserId = new Types.ObjectId('66a000000000000000000001');
 const seededSpots = [
   {
@@ -19,6 +24,7 @@ const seededSpots = [
     size: Size.Large,
     levels: [SkaterLevel.AllLevels],
     isPark: true,
+    photoNames: ['e2e-plaza-1.svg', 'e2e-plaza-2.svg'],
   },
   {
     _id: new Types.ObjectId('66a000000000000000000011'),
@@ -29,6 +35,7 @@ const seededSpots = [
     size: Size.Medium,
     levels: [SkaterLevel.Beginner],
     isPark: false,
+    photoNames: [],
   },
 ];
 
@@ -67,6 +74,12 @@ export async function seedTestDatabase(): Promise<void> {
       password: loginFixture.password,
     });
 
+    await User.create({
+      ...adminFixture,
+      name: 'Playwright Mobile Admin',
+      role: 'admin',
+    });
+
     const spotIds = seededSpots.map(({ _id }) => _id);
     await SkateparkModel.deleteMany({ _id: { $in: spotIds } });
     await SkateparkModel.insertMany(seededSpots.map((spot) => ({
@@ -76,7 +89,6 @@ export async function seedTestDatabase(): Promise<void> {
       avgRating: 0,
       createdBy: testUserId,
       externalLinks: [],
-      photoNames: [],
     })));
   } finally {
     await mongoose.disconnect();
