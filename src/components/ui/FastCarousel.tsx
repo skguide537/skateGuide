@@ -273,7 +273,7 @@ const FastCarousel = memo(function FastCarousel({
                     py: 0.5,
                     borderRadius: 1,
                     fontSize: '0.75rem',
-                    zIndex: 2,
+                    zIndex: 1,
                 }}
             >
                 {currentIndex + 1}/{images.length}
