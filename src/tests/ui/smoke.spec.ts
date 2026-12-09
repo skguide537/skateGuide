@@ -144,7 +144,7 @@ test('registration creates an account and completes the registration journey', a
   await expect(page).toHaveURL(/\/map$/);
 });
 
-test('login authenticates the seeded account and mobile navigation remains usable', async ({ page }) => {
+test('the seeded session survives reload and logout stays anonymous on mobile', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/login');
   await page.getByRole('textbox', { name: 'Email *' }).fill(loginFixture.email);
@@ -152,8 +152,11 @@ test('login authenticates the seeded account and mobile navigation remains usabl
   await page.getByRole('button', { name: 'Sign in' }).click();
 
   await expect(page).toHaveURL(/\/$/);
-  await page.getByRole('button', { name: 'Open navigation menu' }).click();
-  await expect(page.getByRole('menuitem', { name: /Profile/ })).toBeVisible();
+  const openMenu = page.getByRole('button', { name: 'Open navigation menu' });
+  const profile = page.getByRole('menuitem', { name: 'Profile', exact: true });
+  const logout = page.getByRole('menuitem', { name: 'Logout', exact: true });
+  await openMenu.click();
+  await expect(profile).toBeVisible();
   await expect(page.getByTestId('search-filter-bar')).toBeVisible();
 
   const dimensions = await page.evaluate(() => ({
@@ -161,4 +164,20 @@ test('login authenticates the seeded account and mobile navigation remains usabl
     contentWidth: document.documentElement.scrollWidth,
   }));
   expect(dimensions.contentWidth).toBeLessThanOrEqual(dimensions.viewportWidth);
+
+  await page.reload();
+  await openMenu.click();
+  await expect(profile).toBeVisible();
+  await logout.click();
+  await expect(page).toHaveURL(/\/login$/);
+
+  const sessionResponse = page.waitForResponse((response) =>
+    new URL(response.url()).pathname === '/api/auth/me' && response.request().method() === 'GET'
+  );
+  await page.reload();
+  expect((await sessionResponse).status()).toBe(401);
+  await openMenu.click();
+  await expect(page.getByRole('menuitem', { name: 'Login', exact: true })).toBeVisible();
+  await expect(profile).toHaveCount(0);
+  await expect(logout).toHaveCount(0);
 });

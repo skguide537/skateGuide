@@ -24,6 +24,6 @@
 
 ## Release readiness
 
-- Verify discovery, search, mobile navigation, account and submission flows against synthetic test data.
+- Verify discovery, search, mobile navigation, account and submission flows against synthetic test data. Use the [private-preview smoke runbook](private-preview-smoke.md) for the first preview check.
 - Confirm approved visibility and moderation rules, check language and keyboard navigation, and verify uploads and geocoding in isolated staging.
 - Document unresolved risks and rollback choices. Production settings, paid services and public launch are separate approvals.
