@@ -5,6 +5,7 @@ import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Box } from '@mui/material';
+import { OSM_STANDARD_TILE_URL } from '@/constants/mapTiles';
 
 // Fix default icons
 delete (L.Icon.Default.prototype as any)._getIconUrl;
@@ -55,7 +56,7 @@ export default function UserSpotsMap({ spots, onMarkerClick }: UserSpotsMapProps
       >
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          url={OSM_STANDARD_TILE_URL}
         />
         {spots.map((spot) => (
           <Marker key={spot._id} position={[spot.location.coordinates[1], spot.location.coordinates[0]]}>

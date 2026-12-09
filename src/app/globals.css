@@ -108,11 +108,17 @@ body[data-theme="light"] {
   /* Light theme is already defined in :root, but we can override if needed */
 }
 
-/* Map page specific styles to prevent scrolling */
+/* Keep the map controls and attribution in the viewport below the navbar. */
+body:has(> .map-page) {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+
 .map-page {
-  overflow: hidden !important;
-  height: 100vh !important;
-  height: 100dvh !important;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
 }
 
 /* Typography */

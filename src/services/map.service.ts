@@ -1,6 +1,7 @@
 // Map service for handling map-related logic and utilities
 import L from 'leaflet';
 import { BaseSkatepark } from '@/types/skatepark';
+import { OSM_STANDARD_TILE_URL } from '@/constants/mapTiles';
 
 export interface MapStyle {
   name: string;
@@ -19,7 +20,7 @@ export class MapService {
   static readonly MAP_STYLES: Record<string, MapStyle> = {
     street: {
       name: 'Street',
-      url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+      url: OSM_STANDARD_TILE_URL,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
     },
     satellite: {

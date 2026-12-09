@@ -12,7 +12,7 @@ const MapLoading = () => (
     flexDirection: 'column', 
     alignItems: 'center', 
     justifyContent: 'center', 
-    height: '100dvh',
+    height: '100%',
     gap: 3,
     p: 4,
     backgroundColor: 'var(--color-surface-elevated)',
@@ -44,9 +44,7 @@ export default function MapPage() {
 
   return (
     <Box sx={{ 
-      height: '100dvh',
       width: '100%',
-      overflow: 'hidden',
       margin: 0,
       padding: 0
     }} id="map-container" className="map-page">

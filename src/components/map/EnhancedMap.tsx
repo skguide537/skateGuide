@@ -31,10 +31,16 @@ interface MapProps {
   userLocation: [number, number] | null;
 }
 
-function CenterOnUser({ position }: { position: [number, number] }) {
+function MapView({ position }: { position: [number, number] | null }) {
   const map = useMap();
   useEffect(() => {
-    map.setView(position, map.getZoom());
+    const observer = new ResizeObserver(() => map.invalidateSize());
+    observer.observe(map.getContainer());
+    return () => observer.disconnect();
+  }, [map]);
+
+  useEffect(() => {
+    if (position) map.setView(position, map.getZoom());
   }, [map, position]);
   return null;
 }
@@ -109,11 +115,10 @@ export default function EnhancedMap({ userLocation }: MapProps) {
   return (
     <Box sx={{ 
       display: 'flex', 
-      height: '100dvh', // Dynamic viewport height for mobile
+      height: '100%',
       position: 'relative',
       overflow: 'hidden',
-      width: '100vw',
-      maxHeight: '100dvh'
+      width: '100vw'
     }}>
       {/* Sidebar */}
       <MapSidebar
@@ -163,7 +168,7 @@ export default function EnhancedMap({ userLocation }: MapProps) {
             attribution={MapService.MAP_STYLES[currentMapStyle].attribution}
           />
 
-          {userLocation && <CenterOnUser position={userLocation} />}
+          <MapView position={userLocation} />
 
           {/* User Location Marker */}
           {userLocation && (

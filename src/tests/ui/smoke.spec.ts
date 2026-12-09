@@ -6,11 +6,23 @@ import { loginFixture } from './test-database';
 const parkTitle = 'E2E Tel Aviv Plaza';
 const spotDescription = 'Deterministic browser-test plaza with ledges and rails.';
 
-test.beforeEach(async ({ page }) => {
-  await page.route('https://*.tile.openstreetmap.org/**', (route) => route.abort());
-  await page.route('https://api.geoapify.com/**', (route) => route.abort());
-  await page.route('https://res.cloudinary.com/**', (route) => route.abort());
-  await page.route('**/_next/image**', (route) => route.abort());
+const osmTileHost = /^https?:\/\/(?:[^/]+\.)?tile\.openstreetmap\.org(?::\d+)?\//;
+const syntheticTile = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGN4AAAA4gDhFXZEAAAAAABJRU5ErkJggg==',
+  'base64',
+);
+
+test.beforeEach(async ({ page, baseURL }) => {
+  await page.route(/^https?:\/\//, (route) => {
+    const url = new URL(route.request().url());
+    return url.origin === baseURL && url.pathname !== '/_next/image'
+      ? route.continue()
+      : route.abort();
+  });
+  await page.route(osmTileHost, (route) => route.fulfill({
+    contentType: 'image/png',
+    body: syntheticTile,
+  }));
 });
 
 test('homepage loads spots and navigation opens the map', async ({ page }) => {
@@ -78,10 +90,26 @@ test('spot listing filters by text and opens full spot details', async ({ page }
   await expect(page.getByText(spotDescription)).toBeVisible();
 });
 
-test('map initializes Leaflet markers and opens a spot detail journey', async ({ page }) => {
+test('mobile map uses canonical OSM tiles, shows attribution and opens spot details', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const tileUrls: string[] = [];
+  page.on('request', (request) => {
+    if (osmTileHost.test(request.url())) tileUrls.push(request.url());
+  });
+
   await page.goto('/map');
+  await expect(page.getByRole('heading', { name: 'Skate Spots' })).toBeVisible();
+  await page.keyboard.press('Escape');
   const map = page.locator('#map-container .leaflet-container');
   await expect(map).toBeVisible();
+  await expect(map.locator('.leaflet-tile-loaded').first()).toBeVisible();
+  const attribution = map.locator('.leaflet-control-attribution').getByRole('link', {
+    name: 'OpenStreetMap',
+    exact: true,
+  });
+  await expect(attribution).toBeVisible();
+  await expect(attribution).toBeInViewport({ ratio: 1 });
+  await expect(attribution).toHaveAttribute('href', 'https://www.openstreetmap.org/copyright');
   await expect(map.locator('.leaflet-marker-icon')).toHaveCount(2);
 
   await map.locator('.leaflet-marker-icon').first().press('Enter');
@@ -92,6 +120,11 @@ test('map initializes Leaflet markers and opens a spot detail journey', async ({
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.getByRole('link', { name: 'View Full Park Details' }).click();
   await expect(page).toHaveURL(/\/parks\/66a000000000000000000010$/);
+
+  expect(tileUrls.length).toBeGreaterThan(0);
+  for (const url of tileUrls) {
+    expect(url).toMatch(/^https:\/\/tile\.openstreetmap\.org\/\d+\/\d+\/\d+\.png$/);
+  }
 });
 
 test('registration creates an account and completes the registration journey', async ({ page }) => {
