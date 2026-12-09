@@ -35,6 +35,48 @@ test('homepage loads spots and navigation opens the map', async ({ page }) => {
   await expect(page.locator('#map-container .leaflet-container')).toBeVisible();
 });
 
+test('homepage restores the selected theme and its toggle after reload', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/');
+
+  const body = page.locator('body');
+  const switchToDark = page.getByRole('button', { name: 'Switch to dark mode', exact: true });
+  const switchToLight = page.getByRole('button', { name: 'Switch to light mode', exact: true });
+  const moon = switchToDark.locator('svg path');
+  const sun = switchToLight.locator('svg path');
+
+  await expect(body).toHaveAttribute('data-theme', 'light');
+  const moonPath = await moon.getAttribute('d');
+  expect(moonPath).toBeTruthy();
+
+  await switchToDark.click();
+  await expect(body).toHaveAttribute('data-theme', 'dark');
+  const sunPath = await sun.getAttribute('d');
+  expect(sunPath).toBeTruthy();
+  expect(sunPath).not.toBe(moonPath);
+
+  await page.reload();
+  await expect(body).toHaveAttribute('data-theme', 'dark');
+  await expect(switchToLight).toBeVisible();
+  await expect(sun).toHaveAttribute('d', sunPath!);
+
+  await switchToLight.click();
+  await expect(body).toHaveAttribute('data-theme', 'light');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.reload();
+  await expect(body).toHaveAttribute('data-theme', 'light');
+  await expect(switchToDark).toBeVisible();
+  await expect(moon).toHaveAttribute('d', moonPath!);
+});
+
+test('homepage follows a dark system preference when there is no saved theme', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/');
+
+  await expect(page.locator('body')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.getByRole('button', { name: 'Switch to light mode', exact: true })).toBeVisible();
+});
+
 test('homepage shows an accessible 3D loading indicator without renderer errors', async ({ page }) => {
   let requestStarted!: () => void;
   let allowModelResponse!: () => void;
