@@ -73,20 +73,27 @@ export default function FavoriteButton({
 
     if (variant === 'button') {
         return (
-            <Box 
-                sx={{ 
-                    display: 'flex', 
-                    alignItems: 'center', 
+            <Box
+                component="button"
+                type="button"
+                sx={{
+                    all: 'unset',
+                    boxSizing: 'border-box',
+                    display: 'flex',
+                    alignItems: 'center',
                     gap: 1,
                     cursor: 'pointer',
+                    '&:focus-visible': {
+                        outline: '2px solid var(--color-border-focus)',
+                        outlineOffset: '2px',
+                    },
                     ...sx
                 }}
-                role="button"
                 aria-label={aria}
                 data-testid="favorite-toggle"
                 onClick={handleClick}
             >
-                <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                <Box component="span" sx={{ display: 'flex', alignItems: 'center' }}>
                     {isFavoritedByUser ? (
                         <Favorite color="error" sx={{ fontSize: iconSize }} />
                     ) : (
@@ -94,7 +101,8 @@ export default function FavoriteButton({
                     )}
                 </Box>
                 {showCount && (
-                    <Typography 
+                    <Typography
+                        component="span"
                         variant="body2"
                         data-testid="favorite-count"
                         sx={{ 
