@@ -71,7 +71,6 @@ const LightSkateparkCard = memo(function LightSkateparkCard(props: LightSkatepar
         getDeleteButtonStyles,
         getTypeBadgeStyles,
         getDistanceBadgeStyles,
-        accessibilityLabel,
         tooltipText
     } = useLightSkateparkCard(cardData, props.onDelete);
 
@@ -83,7 +82,6 @@ const LightSkateparkCard = memo(function LightSkateparkCard(props: LightSkatepar
                 onClick={handleCardClick}
                 sx={getCardStyles()}
                 title={tooltipText}
-                aria-label={accessibilityLabel}
             >
                 {/* Admin Delete Button */}
                 {isAdmin && (
@@ -148,7 +146,22 @@ const LightSkateparkCard = memo(function LightSkateparkCard(props: LightSkatepar
                                 mr: 2
                             }}
                         >
-                            {props.title}
+                            <Box
+                                component="button"
+                                type="button"
+                                aria-label={`View details for ${props.title}`}
+                                aria-haspopup="dialog"
+                                disabled={isDeleting}
+                                sx={{
+                                    all: 'unset',
+                                    '&:focus-visible': {
+                                        outline: '2px solid currentColor',
+                                        outlineOffset: '2px'
+                                    }
+                                }}
+                            >
+                                {props.title}
+                            </Box>
                         </Typography>
 
                         {/* Rating Display */}
