@@ -116,7 +116,7 @@ export default function MapSidebar({
             Skate Spots
           </Typography>
           {isMobile && (
-            <IconButton onClick={onClose}>
+            <IconButton aria-label="Close skate spots" onClick={onClose}>
               <CloseIcon />
             </IconButton>
           )}

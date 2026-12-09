@@ -35,6 +35,32 @@ test('homepage loads spots and navigation opens the map', async ({ page }) => {
   await expect(page.locator('#map-container .leaflet-container')).toBeVisible();
 });
 
+test.describe('mobile map entry', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+  test('opens a usable map from the homepage navigation menu', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: parkTitle })).toBeVisible();
+    await page.getByRole('button', { name: 'Open navigation menu' }).tap();
+    await page.getByRole('menu').getByRole('link', { name: 'Map', exact: true }).tap();
+    await expect(page).toHaveURL(/\/map$/);
+
+    const drawer = page.locator('.MuiDrawer-paper');
+    await expect(drawer.getByRole('heading', { name: 'Skate Spots' })).toBeVisible();
+    await drawer.getByRole('button', { name: 'Close skate spots', exact: true }).tap();
+    await expect(drawer).toBeHidden();
+
+    const map = page.locator('#map-container .leaflet-container');
+    await expect(map).toBeInViewport({ ratio: 1 });
+    const tile = map.locator('img.leaflet-tile-loaded').first();
+    await expect(tile).toBeVisible();
+    expect(await tile.evaluate(async (img: HTMLImageElement) => {
+      await img.decode();
+      return img.naturalWidth;
+    })).toBeGreaterThan(0);
+  });
+});
+
 test('homepage restores the selected theme and its toggle after reload', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/');
