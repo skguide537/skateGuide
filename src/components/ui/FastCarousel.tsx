@@ -189,6 +189,7 @@ const FastCarousel = memo(function FastCarousel({
 
             {/* Navigation Arrows */}
             <IconButton
+                aria-label="Previous photo"
                 onClick={goToPrevious}
                 sx={{
                     position: 'absolute',
@@ -210,6 +211,7 @@ const FastCarousel = memo(function FastCarousel({
             </IconButton>
 
             <IconButton
+                aria-label="Next photo"
                 onClick={goToNext}
                 sx={{
                     position: 'absolute',
@@ -245,11 +247,22 @@ const FastCarousel = memo(function FastCarousel({
                 {images.map((_, index) => (
                     <Box
                         key={index}
-                        onClick={(e: React.MouseEvent<HTMLDivElement>) => goToSlide(e, index)}
+                        component="button"
+                        type="button"
+                        aria-label={`Show photo ${index + 1} of ${images.length}`}
+                        aria-current={index === currentIndex ? true : undefined}
+                        onClick={(e) => goToSlide(e, index)}
                         sx={{
                             width: 8,
                             height: 8,
+                            border: 0,
+                            padding: 0,
                             borderRadius: '50%',
+                            color: 'white',
+                            '&:focus-visible': {
+                                outline: '2px solid currentColor',
+                                outlineOffset: '2px',
+                            },
                             bgcolor: index === currentIndex ? 'white' : 'rgba(255, 255, 255, 0.5)',
                             cursor: 'pointer',
                             transition: 'background-color 0.2s',
