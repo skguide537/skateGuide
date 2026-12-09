@@ -1,5 +1,6 @@
 import { connectToDatabase } from '@/lib/mongodb';
 import jwt from 'jsonwebtoken';
+import { getSessionSigningSecret } from '@/lib/session-config.server';
 import { ObjectId } from 'mongodb';
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -11,7 +12,7 @@ export async function GET(req: NextRequest) {
         const token = req.cookies.get('token')?.value;
         if (!token)  return NextResponse.json({ error: 'No token provided' }, { status: 401 });
         
-        const secret = process.env.JWT_SECRET || 'your-secret-key';
+        const secret = getSessionSigningSecret();
         const decoded = jwt.verify(token, secret) as { userId: string };
 
         const user = await db.collection('users').findOne(

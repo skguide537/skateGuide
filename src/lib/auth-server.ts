@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
+import { getSessionSigningSecret } from './session-config.server';
 import { ObjectId } from 'mongodb';
 import { connectToDatabase } from './mongodb';
 
@@ -18,7 +19,7 @@ export async function getServerAuthUser(): Promise<ServerAuthUser | null> {
       return null;
     }
 
-    const secret = process.env.JWT_SECRET || 'your-secret-key';
+    const secret = getSessionSigningSecret();
     const decoded = jwt.verify(token, secret) as { userId: string };
     const { db } = await connectToDatabase();
     if (!db) {
