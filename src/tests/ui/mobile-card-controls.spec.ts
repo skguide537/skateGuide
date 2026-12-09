@@ -52,11 +52,11 @@ for (const width of [320, 390]) {
     const firstPhoto = card.getByRole('img', { name: `${parkTitle} 1`, exact: true });
     await expect.poll(() => firstPhoto.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
     await expect(deleteAction).toBeVisible();
-    await card.getByRole('button', { name: '›', exact: true }).tap();
+    await card.getByRole('button', { name: 'Next photo', exact: true }).tap();
     await expect(card.getByText('2/2', { exact: true })).toBeVisible();
     await expect(dialog).toHaveCount(0);
 
-    await card.getByRole('button', { name: '‹', exact: true }).tap();
+    await card.getByRole('button', { name: 'Previous photo', exact: true }).tap();
     await expect(card.getByText('1/2', { exact: true })).toBeVisible();
     await expect(dialog).toHaveCount(0);
 
