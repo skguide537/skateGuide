@@ -120,7 +120,7 @@ class SkateparkClient {
   async createSkateparkWithFiles(
     formData: FormData,
     userId: string
-  ): Promise<BaseSkatepark> {
+  ): Promise<BaseSkatepark & { isApproved?: boolean }> {
     const response = await fetch(this.baseUrl, {
       method: 'POST',
       body: formData,
