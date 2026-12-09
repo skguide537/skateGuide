@@ -35,9 +35,6 @@ export default defineConfig({
     reuseExistingServer: false,
     timeout: 180000,
     env: {
-      // The application uses CI-only mock API responses outside test mode.
-      // The workflow supplies an isolated local MongoDB URI to this server.
-      CI: '',
       NEXT_TELEMETRY_DISABLED: '1',
       HOSTNAME: '0.0.0.0',
       PORT: '3000',
