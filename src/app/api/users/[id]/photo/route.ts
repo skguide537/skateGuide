@@ -20,15 +20,20 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
         }
 
         // 3. Get file from FormData
-        const formData = await request.formData();
-        const file = formData.get('photo') as File;
+        let formData: FormData;
+        try {
+            formData = await request.formData();
+        } catch {
+            return NextResponse.json({ error: 'Invalid photo form data' }, { status: 400 });
+        }
 
-        if (!file) {
+        const file = formData.get('photo');
+        if (file === null || (typeof file !== 'string' && file.size === 0)) {
             return NextResponse.json({ error: 'No photo provided' }, { status: 400 });
         }
 
         // Validate file type
-        if (!file.type.startsWith('image/')) {
+        if (typeof file === 'string' || !file.type.startsWith('image/')) {
             return NextResponse.json({ error: 'File must be an image' }, { status: 400 });
         }
 
