@@ -107,8 +107,8 @@ export const useAddSpotForm = (coords: { lat: number; lng: number } | null, setC
         if (photos) Array.from(photos).forEach(photo => formDataToSend.append('photos', photo));
 
         try {
-            await skateparkClient.createSkateparkWithFiles(formDataToSend, user._id);
-            showToast('Skatepark added!', 'success');
+            const spot = await skateparkClient.createSkateparkWithFiles(formDataToSend, user._id);
+            showToast(spot?.isApproved === false ? 'Spot submitted for review.' : 'Skatepark added!', 'success');
             
             // Invalidate relevant caches
             invalidateCache('skateparks');

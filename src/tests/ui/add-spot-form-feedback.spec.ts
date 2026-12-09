@@ -1,4 +1,4 @@
-import { expect, test, type Request } from '@playwright/test';
+import { expect, test, type Page, type Request } from '@playwright/test';
 import { loginFixture } from './test-database';
 
 const address = 'Synthetic Test Street';
@@ -11,7 +11,15 @@ const tile = Buffer.from(
 
 test.use({ serviceWorkers: 'block' });
 
-test('signed-in skater corrects a required field and retries a no-photo submission', async ({ page, baseURL }) => {
+for (const outcome of [
+  { name: 'approval unspecified', isApproved: undefined, message: 'Skatepark added!' },
+  { name: 'pending review', isApproved: false, message: 'Spot submitted for review.' },
+]) {
+  test(`signed-in skater corrects a required field and retries a no-photo submission (${outcome.name})`, ({ page, baseURL }) =>
+    checkSubmissionFeedback(page, baseURL, outcome.isApproved, outcome.message));
+}
+
+async function checkSubmissionFeedback(page: Page, baseURL: string | undefined, isApproved: boolean | undefined, successMessage: string) {
   const title = 'Synthetic Ledge Submission';
   const description = 'A curb-height ledge with a smooth approach.';
   const failure = 'Could not save your spot. Please try again.';
@@ -44,7 +52,7 @@ test('signed-in skater corrects a required field and retries a no-photo submissi
     submissions.push(request);
     await route.fulfill(submissions.length === 1
       ? { status: 500, json: { message: failure } }
-      : { status: 201, json: { title } });
+      : { status: 201, json: { title, isApproved } });
   });
 
   await page.goto('/login');
@@ -98,7 +106,7 @@ test('signed-in skater corrects a required field and retries a no-photo submissi
   expect(submissions).toHaveLength(1);
 
   await submit.click();
-  await expect(page.getByRole('alert').filter({ hasText: 'Skatepark added!' })).toBeVisible();
+  await expect(page.getByRole('alert').getByText(successMessage, { exact: true })).toBeVisible();
   await expect(page).toHaveURL('/');
   expect(submissions).toHaveLength(2);
   for (const request of submissions) {
@@ -114,4 +122,4 @@ test('signed-in skater corrects a required field and retries a no-photo submissi
       location: { type: 'Point', coordinates: [longitude, latitude] },
     });
   }
-});
+}
