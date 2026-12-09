@@ -8,11 +8,6 @@ import { getUserFromRequest } from "@/lib/auth-helpers";
 // GET all skateparks
 export async function GET(request: NextRequest) {
     try {
-        // In CI environment (not test), return empty array to avoid database connection issues
-        if (process.env.CI && process.env.NODE_ENV !== 'test') {
-            return NextResponse.json([]);
-        }
-
         await connectToDatabase();
         
         const { searchParams } = new URL(request.url);
@@ -104,11 +99,6 @@ export async function GET(request: NextRequest) {
 // POST new skatepark
 export async function POST(request: NextRequest) {
     try {
-        // In CI environment (not test), return mock response to avoid database connection issues
-        if (process.env.CI && process.env.NODE_ENV !== 'test') {
-            return NextResponse.json({ _id: 'mock-id', message: 'Mock response in CI' }, { status: 201 });
-        }
-
         await connectToDatabase();
         
         // Get authenticated user from JWT cookie

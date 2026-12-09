@@ -5,11 +5,6 @@ import { NextRequest, NextResponse } from 'next/server';
 
 export async function GET(req: NextRequest) {
     try {
-        // In CI environment (not test), return a mock response to avoid database connection issues
-        if (process.env.CI && process.env.NODE_ENV !== 'test') {
-            return NextResponse.json({ error: 'No token provided' }, { status: 401 });
-        }
-
         const { db } = await connectToDatabase();
         if (!db) return NextResponse.json({ error: 'Database connection failed' }, { status: 500 });
         
