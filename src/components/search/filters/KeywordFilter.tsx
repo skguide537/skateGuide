@@ -14,6 +14,7 @@ export default function KeywordFilter({ searchTerm, onSearchChange }: KeywordFil
     return (
         <TextField
             placeholder="Search spots, tags, locations..."
+            slotProps={{ htmlInput: { 'aria-label': 'Search spots' } }}
             value={searchTerm}
             onChange={(e) => onSearchChange(e.target.value)}
             InputProps={{

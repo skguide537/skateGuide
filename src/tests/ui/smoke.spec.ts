@@ -163,10 +163,13 @@ test('homepage spot details support keyboard activation and restore focus', asyn
 
 test('spot listing filters by text and opens full spot details', async ({ page }) => {
   await page.goto('/');
-  const search = page.getByPlaceholder('Search spots, tags, locations...');
+  const search = page.getByRole('textbox', { name: 'Search spots', exact: true });
   await expect(page.getByRole('heading', { name: parkTitle })).toBeVisible();
+  await expect(search).toBeVisible();
+  await expect(search).toHaveAttribute('placeholder', 'Search spots, tags, locations...');
 
   await search.fill('Tel Aviv Ledge');
+  await expect(search).toHaveValue('Tel Aviv Ledge');
   await expect(page.getByRole('heading', { name: 'E2E Tel Aviv Ledge' })).toBeVisible();
   await expect(page.getByRole('heading', { name: parkTitle })).toHaveCount(0);
 
