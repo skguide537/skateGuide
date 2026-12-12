@@ -240,11 +240,9 @@ export default function AddSpotForm({ coords, setCoords }: AddSpotFormProps) {
                                 }
                             }}
                             onInputChange={(_, newInputValue, reason) => {
-                                if (reason === 'input') {
+                                if (reason === 'input' || reason === 'clear') {
                                     setFullAddress(newInputValue);
                                     fetchAddressSuggestions(newInputValue);
-                                } else if (reason === 'clear') {
-                                    setFullAddress('');
                                 }
                             }}
                             renderInput={(params) => (
