@@ -214,6 +214,34 @@ test('spot listing filters by text and opens full spot details', async ({ page }
   await expect(page.getByText(spotDescription)).toBeVisible();
 });
 
+test('spot details comments disclose with the keyboard and stay expanded after reload', async ({ page }) => {
+  await page.goto('/parks/66a000000000000000000010');
+  await expect(page.getByRole('heading', { name: parkTitle, exact: true })).toBeVisible();
+
+  const toggle = page.getByRole('button', { name: 'Comments', exact: true });
+  const comments = page.getByText('No comments yet. Be the first to comment!', { exact: true });
+  await expect(toggle).toBeVisible();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(comments).toHaveCount(0);
+
+  await toggle.focus();
+  await page.keyboard.press('Enter');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(comments).toBeVisible();
+  await expect(toggle).toBeFocused();
+
+  await page.keyboard.press('Space');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(comments).toHaveCount(0);
+  await expect(toggle).toBeFocused();
+
+  await page.keyboard.press('Enter');
+  await expect(comments).toBeVisible();
+  await page.reload();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(comments).toBeVisible();
+});
+
 test('mobile map uses canonical OSM tiles, shows attribution and opens spot details', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const tileUrls: string[] = [];
