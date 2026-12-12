@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import Link from 'next/link';
 import { 
   Box, 
@@ -38,7 +38,8 @@ export default function CommentItem({
   const [isEditing, setIsEditing] = useState(false);
   const [editBody, setEditBody] = useState(comment.body);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const [hovered, setHovered] = useState(false);
+  const editButtonRef = useRef<HTMLButtonElement>(null);
+  const deleteButtonRef = useRef<HTMLButtonElement>(null);
 
   const { editComment, isEditing: isEditLoading, error: editError } = useEditComment();
   const { deleteComment, isDeleting, error: deleteError } = useDeleteComment();
@@ -71,9 +72,10 @@ export default function CommentItem({
     }
   };
 
-  const handleCancelEdit = () => {
+  const handleCancelEdit = (restoreFocus: boolean) => {
     setEditBody(comment.body);
     setIsEditing(false);
+    if (restoreFocus) editButtonRef.current?.focus();
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -81,7 +83,7 @@ export default function CommentItem({
       e.preventDefault();
       handleEdit();
     } else if (e.key === 'Escape') {
-      handleCancelEdit();
+      handleCancelEdit(true);
     }
   };
 
@@ -96,10 +98,15 @@ export default function CommentItem({
         position: 'relative',
         '&:hover': {
           backgroundColor: 'var(--color-surface-hover)',
+        },
+        '&:hover .CommentItem-actions, &:focus-within .CommentItem-actions': {
+          display: 'flex',
+        },
+        '& .CommentItem-actions button:focus-visible': {
+          outline: '2px solid var(--color-border-focus)',
+          outlineOffset: '2px',
         }
       }}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
     >
       {/* Header with user info and timestamp */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
@@ -152,12 +159,13 @@ export default function CommentItem({
           </Box>
         </Box>
 
-        {/* Action buttons - only show on hover */}
-        {hovered && (canEdit || canDelete) && (
-          <Box sx={{ display: 'flex', gap: 0.5 }}>
+        {(canEdit || canDelete) && (
+          <Box className="CommentItem-actions" sx={{ display: 'none', gap: 0.5 }}>
             {canEdit && (
               <Tooltip title="Edit comment">
                 <IconButton
+                  ref={editButtonRef}
+                  aria-label="Edit comment"
                   size="small"
                   onClick={() => setIsEditing(true)}
                   sx={{ 
@@ -172,6 +180,8 @@ export default function CommentItem({
             {canDelete && (
               <Tooltip title="Delete comment">
                 <IconButton
+                  ref={deleteButtonRef}
+                  aria-label="Delete comment"
                   size="small"
                   onClick={() => setShowDeleteConfirm(true)}
                   sx={{ 
@@ -224,7 +234,7 @@ export default function CommentItem({
           <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end' }}>
             <Button
               size="small"
-              onClick={handleCancelEdit}
+              onClick={(event) => handleCancelEdit(event.detail === 0)}
               disabled={isEditLoading}
               sx={{ color: 'var(--color-text-secondary)' }}
             >
@@ -280,7 +290,10 @@ export default function CommentItem({
           <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end' }}>
             <Button
               size="small"
-              onClick={() => setShowDeleteConfirm(false)}
+              onClick={(event) => {
+                setShowDeleteConfirm(false);
+                if (event.detail === 0) deleteButtonRef.current?.focus();
+              }}
               disabled={isDeleting}
               sx={{ color: 'var(--color-text-secondary)' }}
             >
