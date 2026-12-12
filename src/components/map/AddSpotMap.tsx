@@ -2,7 +2,7 @@
 
 import { MapContainer, TileLayer, Marker, useMap, useMapEvents } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import { logger } from '@/lib/logger';
 import { OSM_STANDARD_TILE_URL } from '@/constants/mapTiles';
@@ -36,6 +36,12 @@ export function LocationPicker({ onSelect }: { onSelect: (coords: { lat: number;
 function CenterOnLocation() {
   const map = useMap();
   const [myLocation, setMyLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const controlRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    // Let the button activate normally without Leaflet treating it as a map selection.
+    if (controlRef.current) L.DomEvent.disableClickPropagation(controlRef.current);
+  }, []);
   
   const centerOnMyLocation = () => {
     if ("geolocation" in navigator) {
@@ -102,6 +108,7 @@ function CenterOnLocation() {
       >
         <Tooltip title="Center on my location" placement="left">
           <Fab
+            ref={controlRef}
             size="medium"
             color="primary"
             onClick={centerOnMyLocation}
