@@ -397,7 +397,11 @@ export default function AddSpotForm({ coords, setCoords }: AddSpotFormProps) {
                 <Box sx={{
                     position: 'relative',
                     display: 'inline-block',
-                    width: '100%'
+                    width: '100%',
+                    '& > input:focus-visible + label': {
+                        outline: '2px solid var(--color-border-focus)',
+                        outlineOffset: '2px',
+                    },
                 }}>
                     <input 
                         type="file" 
