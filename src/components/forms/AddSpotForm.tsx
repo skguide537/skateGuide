@@ -245,6 +245,7 @@ export default function AddSpotForm({ coords, setCoords }: AddSpotFormProps) {
                             renderInput={(params) => (
                                 <TextField
                                     {...params}
+                                    slotProps={{ htmlInput: { ...params.inputProps, 'aria-label': 'Search address' } }}
                                     placeholder="Type at least 3 characters... (e.g., רחוב בן גוריון, תל אביב or Main Street, New York)"
                                     fullWidth
                                     InputProps={{
