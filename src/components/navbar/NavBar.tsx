@@ -260,26 +260,28 @@ export default function NavBar() {
                         <Tooltip title={!user ? "You need to login to add a spot" : "Add New Spot"}>
                             <span>
                                 {user ? (
-                                    <Link href="/add-spot" style={{ textDecoration: 'none' }}>
-                                        <IconButton
-                                            sx={{
-                                                color: 'var(--color-surface-elevated)',
+                                    <IconButton
+                                        component={Link}
+                                        href="/add-spot"
+                                        aria-label="Add New Spot"
+                                        style={{ textDecoration: 'none' }}
+                                        sx={{
+                                            color: 'var(--color-surface-elevated)',
+                                            backgroundColor: 'var(--color-accent-rust)',
+                                            border: '2px solid var(--color-accent-rust)',
+                                            borderRadius: 'var(--radius-md)',
+                                            transition: 'all var(--transition-fast)',
+                                            boxShadow: 'var(--shadow-sm)',
+                                            p: 1,
+                                            '&:hover': {
                                                 backgroundColor: 'var(--color-accent-rust)',
-                                                border: '2px solid var(--color-accent-rust)',
-                                                borderRadius: 'var(--radius-md)',
-                                                transition: 'all var(--transition-fast)',
-                                                boxShadow: 'var(--shadow-sm)',
-                                                p: 1,
-                                                '&:hover': {
-                                                    backgroundColor: 'var(--color-accent-rust)',
-                                                    transform: 'translateY(-2px)',
-                                                    boxShadow: 'var(--shadow-md)',
-                                                }
-                                            }}
-                                        >
-                                            <AddLocationIcon />
-                                        </IconButton>
-                                    </Link>
+                                                transform: 'translateY(-2px)',
+                                                boxShadow: 'var(--shadow-md)',
+                                            }
+                                        }}
+                                    >
+                                        <AddLocationIcon />
+                                    </IconButton>
                                 ) : (
                                     <IconButton
                                         disabled={true}
