@@ -74,6 +74,7 @@ export default function SearchFilterBar({
     userLocation
 }: SearchFilterBarProps) {
     const { user } = useUser();
+    const filtersPanelId = React.useId();
 
     const {
         state,
@@ -226,12 +227,13 @@ export default function SearchFilterBar({
             {/* Filter Actions */}
             <FilterActions
                 filtersExpanded={filtersExpanded}
+                filtersPanelId={filtersPanelId}
                 onToggleFilters={toggleFilters}
                 onClearAllFilters={handleClearFilters}
             />
 
             {/* Collapsible Filter Sections */}
-            <Collapse in={filtersExpanded} timeout="auto">
+            <Collapse id={filtersPanelId} in={filtersExpanded} timeout="auto">
                 <Box sx={{ ...SEARCH_FILTER_STYLES.filterSection, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                     {/* Line 1: Size | Skill Level | Tag | Type */}
                     <Box sx={SEARCH_FILTER_STYLES.filterRow}>

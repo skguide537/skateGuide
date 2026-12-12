@@ -161,6 +161,33 @@ test('homepage spot details support keyboard activation and restore focus', asyn
   }
 });
 
+test('homepage filters disclose their panel with the keyboard', async ({ page }) => {
+  await page.goto('/');
+  const filterBar = page.getByTestId('search-filter-bar');
+  const show = filterBar.getByRole('button', { name: 'Show Filters', exact: true });
+  const hide = filterBar.getByRole('button', { name: 'Hide Filters', exact: true });
+  await expect(show).toHaveAttribute('aria-expanded', 'false');
+  await expect(show).toHaveAttribute('aria-controls', /\S+/);
+  const panelId = (await show.getAttribute('aria-controls')) ?? '';
+  const panel = page.locator(`[id=${JSON.stringify(panelId)}]`);
+  await expect(panel).toHaveCount(1);
+  await expect(panel).toBeHidden();
+
+  await show.focus();
+  await expect(show).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(hide).toHaveAttribute('aria-expanded', 'true');
+  await expect(hide).toHaveAttribute('aria-controls', panelId);
+  await expect(panel).toBeVisible();
+  await expect(hide).toBeFocused();
+
+  await page.keyboard.press('Space');
+  await expect(show).toHaveAttribute('aria-expanded', 'false');
+  await expect(show).toHaveAttribute('aria-controls', panelId);
+  await expect(panel).toBeHidden();
+  await expect(show).toBeFocused();
+});
+
 test('spot listing filters by text and opens full spot details', async ({ page }) => {
   await page.goto('/');
   const search = page.getByRole('textbox', { name: 'Search spots', exact: true });
