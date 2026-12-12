@@ -27,9 +27,6 @@ jobs:
       # Tests use an isolated MongoDB service, never the production Atlas cluster.
       MONGO_URI: mongodb://127.0.0.1:27017/skateguide_test
       MONGODB_URI: mongodb://127.0.0.1:27017/skateguide_test
-      # Add other required environment variables from secrets
-      JWT_SECRET: ${{ secrets.JWT_SECRET || 'test-jwt-secret-for-ci' }}
-      NEXTAUTH_SECRET: ${{ secrets.NEXTAUTH_SECRET || 'test-nextauth-secret' }}
       NEXTAUTH_URL: http://localhost:3000
 
     steps:
@@ -41,6 +38,20 @@ jobs:
       with:
         node-version: '24'
         cache: 'npm'
+
+    - name: Generate disposable test signing values
+      run: |
+        node <<'NODE'
+        const { randomBytes } = require('node:crypto');
+        const { appendFileSync } = require('node:fs');
+
+        for (const name of ['JWT_SECRET', 'NEXTAUTH_SECRET']) {
+          const value = randomBytes(32).toString('hex');
+          // Mask the value before later steps receive it in their environment.
+          console.log('::add-mask::' + value);
+          appendFileSync(process.env.GITHUB_ENV, `${name}=${value}\n`);
+        }
+        NODE
 
     - name: Install dependencies
       run: npm ci
