@@ -62,3 +62,56 @@ test('Add Spot updates the photo count when the chooser selection changes', asyn
   await expect(page).toHaveURL('/add-spot');
   expect(photoOrCreateRequests).toEqual([]);
 });
+
+test('Add Spot shows keyboard focus on the photo picker and opens the native chooser', async ({ page, baseURL }) => {
+  const writes: string[] = [];
+  await page.route(/^https?:\/\//, (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (url.origin !== baseURL || /^\/(?:_next\/image|api\/geoapify)(?:\/|$)/.test(url.pathname)) {
+      return route.abort();
+    }
+    if (request.method() === 'POST' && /^\/api\/(?:skateparks|upload)(?:\/|$)/.test(url.pathname)) {
+      writes.push(url.pathname);
+      return route.abort();
+    }
+    return route.continue();
+  });
+
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/login');
+  await page.getByRole('textbox', { name: 'Email *' }).fill(loginFixture.email);
+  await page.getByLabel('Password *').fill(loginFixture.password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page).toHaveURL('/');
+
+  await page.goto('/add-spot');
+  await expect(page.getByRole('heading', { name: 'Add New Skate Spot' })).toBeVisible();
+  const chooser = page.getByLabel(/Choose Files/);
+  const surface = page.locator('label[for="file-upload"]');
+  const addLink = page.getByRole('button', { name: 'Add', exact: true });
+  await expect(surface).toBeVisible();
+  await expect(surface).toHaveCSS('outline-style', 'none');
+
+  await page.getByPlaceholder(/^Add a link/).focus();
+  await page.keyboard.press('Tab');
+  await expect(addLink).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(chooser).toBeFocused();
+  await expect(surface).toHaveCSS('outline-style', 'solid');
+  await expect(surface).toHaveCSS('outline-width', '2px');
+  await expect(surface).toHaveCSS('outline-color', 'rgb(52, 152, 219)');
+  await expect(surface).toHaveCSS('outline-offset', '2px');
+
+  const [dialog] = await Promise.all([
+    page.waitForEvent('filechooser'),
+    page.keyboard.press('Space'),
+  ]);
+  expect(dialog.isMultiple()).toBe(true);
+  await expect(chooser).toHaveValue('');
+  await page.keyboard.press('Shift+Tab');
+  await expect(addLink).toBeFocused();
+  await expect(surface).toHaveCSS('outline-style', 'none');
+  await expect(page).toHaveURL('/add-spot');
+  expect(writes).toEqual([]);
+});
