@@ -25,13 +25,30 @@ test.beforeEach(async ({ page, baseURL }) => {
   }));
 });
 
-test('homepage loads spots and navigation opens the map', async ({ page }) => {
+test('desktop View Map is a single keyboard link that opens the map', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByTestId('search-filter-bar')).toBeVisible();
   await expect(page.getByRole('heading', { name: parkTitle })).toBeVisible();
 
-  await page.locator('a[href="/map"]:visible').first().click();
+  const header = page.getByRole('banner');
+  const map = header.getByRole('link', { name: 'View Map', exact: true });
+  await expect(header.locator('a[href="/map"]:visible')).toHaveCount(1);
+  await expect(map).toHaveAttribute('href', '/map');
+  await expect(map).toHaveJSProperty('tagName', 'A');
+  await expect(map.locator('a, button, input, select, textarea, [tabindex], [role="button"], [role="link"]')).toHaveCount(0);
+
+  await header.getByRole('button', { name: /^Switch to (dark|light) mode$/ }).focus();
+  await page.keyboard.press('Tab');
+  await expect(map).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(header.getByRole('link', { name: 'Login to your account', exact: true })).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(map).toBeFocused();
+
+  await page.evaluate(() => { document.documentElement.dataset.testMapNavigation = 'same-document'; });
+  await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/map$/);
+  await expect(page.locator('html')).toHaveAttribute('data-test-map-navigation', 'same-document');
   await expect(page.locator('#map-container .leaflet-container')).toBeVisible();
 });
 
