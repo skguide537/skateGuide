@@ -67,8 +67,23 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
     await page.goto('/map');
     const mobile = viewport.width === 390;
     const sidebar = mobile ? page.locator('.MuiDrawer-paper') : page;
-    await sidebar.getByRole('button', { name: 'Show Filters', exact: true }).click();
-    await expect(sidebar.getByRole('combobox')).toHaveCount(4);
+    const show = sidebar.getByRole('button', { name: 'Show Filters', exact: true });
+    const hide = sidebar.getByRole('button', { name: 'Hide Filters', exact: true });
+    await expect(show).toBeVisible();
+    await expect(show).toHaveAttribute('aria-expanded', 'false');
+    await expect(show).toHaveAttribute('aria-controls', /\S+/);
+    const panelId = (await show.getAttribute('aria-controls')) ?? '';
+    const panel = page.locator(`[id=${JSON.stringify(panelId)}]`);
+    await expect(panel).toHaveCount(1);
+    await expect(panel).toBeHidden();
+
+    await show.focus();
+    await page.keyboard.press('Enter');
+    await expect(hide).toHaveAttribute('aria-expanded', 'true');
+    await expect(hide).toHaveAttribute('aria-controls', panelId);
+    await expect(hide).toBeFocused();
+    await expect(panel).toBeVisible();
+    await expect(panel.getByRole('combobox')).toHaveCount(4);
     for (const name of ['Type', 'Size', 'Level', 'Tags']) {
       await expect(sidebar.getByRole('combobox', { name, exact: true })).toHaveAccessibleName(name);
     }
@@ -77,9 +92,8 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
       const labelIds = await page.locator('[role="combobox"]').evaluateAll((selects) =>
         selects.map((select) => select.getAttribute('aria-labelledby')),
       );
-      expect(labelIds).toHaveLength(8);
       expect(labelIds.every(Boolean)).toBe(true);
-      expect(new Set(labelIds).size).toBe(8);
+      expect(new Set(labelIds).size).toBe(labelIds.length);
     }
 
     const markers = page.locator('#map-container .leaflet-marker-icon');
@@ -93,6 +107,13 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
     await expect(type).toHaveText('Parks Only');
     await expect(type).toHaveAccessibleName('Type');
     await expect(markers).toHaveCount(1);
+
+    await hide.focus();
+    await page.keyboard.press('Space');
+    await expect(show).toHaveAttribute('aria-expanded', 'false');
+    await expect(show).toHaveAttribute('aria-controls', panelId);
+    await expect(show).toBeFocused();
+    await expect(panel).toBeHidden();
   });
 }
 

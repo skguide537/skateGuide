@@ -88,6 +88,7 @@ export default function MapSidebar({
   onSpotClick
 }: MapSidebarProps) {
   const filterLabelId = useId();
+  const filterPanelId = `${filterLabelId}-panel`;
   const parentRef = useRef<HTMLDivElement>(null);
   
   // Virtual scrolling setup
@@ -198,6 +199,8 @@ export default function MapSidebar({
             startIcon={<FilterList />}
             endIcon={showFilters ? <ExpandLess /> : <ExpandMore />}
             onClick={onToggleFilters}
+            aria-expanded={showFilters}
+            aria-controls={filterPanelId}
             variant="contained"
             fullWidth
             sx={{
@@ -220,7 +223,7 @@ export default function MapSidebar({
           </Button>
           
           {/* Collapsible Filters */}
-          <Collapse in={showFilters}>
+          <Collapse id={filterPanelId} in={showFilters}>
             <Box sx={{ pt: 2, borderTop: '1px solid var(--color-border)' }}>
               {/* Type Filter */}
               <FormControl fullWidth sx={{ mb: 2 }}>
