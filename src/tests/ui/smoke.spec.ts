@@ -61,6 +61,41 @@ test.describe('mobile map entry', () => {
   });
 });
 
+for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
+  test(`map filter selects have accessible names at ${viewport.width}px`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto('/map');
+    const mobile = viewport.width === 390;
+    const sidebar = mobile ? page.locator('.MuiDrawer-paper') : page;
+    await sidebar.getByRole('button', { name: 'Show Filters', exact: true }).click();
+    await expect(sidebar.getByRole('combobox')).toHaveCount(4);
+    for (const name of ['Type', 'Size', 'Level', 'Tags']) {
+      await expect(sidebar.getByRole('combobox', { name, exact: true })).toHaveAccessibleName(name);
+    }
+
+    if (mobile) {
+      const labelIds = await page.locator('[role="combobox"]').evaluateAll((selects) =>
+        selects.map((select) => select.getAttribute('aria-labelledby')),
+      );
+      expect(labelIds).toHaveLength(8);
+      expect(labelIds.every(Boolean)).toBe(true);
+      expect(new Set(labelIds).size).toBe(8);
+    }
+
+    const markers = page.locator('#map-container .leaflet-marker-icon');
+    await expect(markers).toHaveCount(2);
+    const type = sidebar.getByRole('combobox', { name: 'Type', exact: true });
+    await type.press('Enter');
+    await expect(page.getByRole('option', { name: 'All Types', exact: true })).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByRole('option', { name: 'Parks Only', exact: true })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(type).toHaveText('Parks Only');
+    await expect(type).toHaveAccessibleName('Type');
+    await expect(markers).toHaveCount(1);
+  });
+}
+
 test('homepage restores the selected theme and its toggle after reload', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/');
