@@ -47,9 +47,7 @@ test('Add Spot selects an address by keyboard without submitting', async ({ page
 
   await form.getByRole('textbox', { name: 'Title' }).fill('Synthetic Keyboard Spot');
   for (const [label, option] of [['Size', 'Medium'], ['Difficulty Levels', 'Beginner']]) {
-    await form.locator('.MuiFormControl-root').filter({
-      has: page.locator('label').getByText(label, { exact: true }),
-    }).getByRole('combobox').click();
+    await form.getByRole('combobox', { name: label, exact: true }).click();
     await page.getByRole('option', { name: option, exact: true }).click();
   }
   await page.keyboard.press('Escape');

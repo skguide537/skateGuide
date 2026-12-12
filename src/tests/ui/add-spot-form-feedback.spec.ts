@@ -67,12 +67,8 @@ async function checkSubmissionFeedback(page: Page, baseURL: string | undefined, 
   const form = page.locator('form');
   const titleInput = form.getByRole('textbox', { name: 'Title' });
   const descriptionInput = form.getByRole('textbox', { name: 'Description' });
-  const size = form.locator('.MuiFormControl-root')
-    .filter({ has: page.locator('label').getByText('Size', { exact: true }) })
-    .getByRole('combobox');
-  const levels = form.locator('.MuiFormControl-root')
-    .filter({ has: page.locator('label').getByText('Difficulty Levels', { exact: true }) })
-    .getByRole('combobox');
+  const size = form.getByRole('combobox', { name: 'Size', exact: true });
+  const levels = form.getByRole('combobox', { name: 'Difficulty Levels', exact: true });
   const addressInput = form.getByPlaceholder(/^Type at least 3 characters/);
   const location = form.getByText('Location set: 32.073000, 34.789000');
   const submit = form.getByRole('button', { name: 'Submit Skate Spot' });
