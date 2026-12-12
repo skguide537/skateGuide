@@ -270,6 +270,18 @@ test('spot listing filters by text and opens full spot details', async ({ page }
   await expect(page.getByText(spotDescription)).toBeVisible();
 });
 
+test('the full spot details map frame is named for the spot', async ({ page }) => {
+  await page.goto('/parks/66a000000000000000000010');
+  await expect(page.getByRole('heading', { name: parkTitle, exact: true })).toBeVisible();
+
+  const frame = page.locator('iframe');
+  await expect(frame).toHaveAttribute(
+    'src',
+    'https://www.google.com/maps?q=32.073,34.789&hl=es;z=14&output=embed',
+  );
+  await expect(frame).toHaveAttribute('title', `Map of ${parkTitle}`);
+});
+
 test('spot details comments disclose with the keyboard and stay expanded after reload', async ({ page }) => {
   await page.goto('/parks/66a000000000000000000010');
   await expect(page.getByRole('heading', { name: parkTitle, exact: true })).toBeVisible();

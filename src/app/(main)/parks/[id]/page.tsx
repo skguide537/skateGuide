@@ -468,6 +468,7 @@ export default function ParkDetailsPage() {
       {location?.coordinates?.length === 2 && (
         <Box sx={{ borderRadius: 'var(--radius-lg)', overflow: 'hidden', boxShadow: 'var(--shadow-md)', border: '1px solid var(--color-border)', my: 4 }}>
           <iframe
+            title={`Map of ${title}`}
             width="100%"
             height="340"
             loading="lazy"
