@@ -22,7 +22,7 @@ import {
   Divider
 } from '@mui/material';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { useRef } from 'react';
+import { useId, useRef } from 'react';
 import { 
   Search, 
   FilterList, 
@@ -87,6 +87,7 @@ export default function MapSidebar({
   onClearAllFilters,
   onSpotClick
 }: MapSidebarProps) {
+  const filterLabelId = useId();
   const parentRef = useRef<HTMLDivElement>(null);
   
   // Virtual scrolling setup
@@ -223,8 +224,9 @@ export default function MapSidebar({
             <Box sx={{ pt: 2, borderTop: '1px solid var(--color-border)' }}>
               {/* Type Filter */}
               <FormControl fullWidth sx={{ mb: 2 }}>
-                <InputLabel sx={{ color: 'var(--color-text-secondary)' }}>Type</InputLabel>
+                <InputLabel id={`${filterLabelId}-type`} sx={{ color: 'var(--color-text-secondary)' }}>Type</InputLabel>
                 <Select
+                  labelId={`${filterLabelId}-type`}
                   value={filters.typeFilter}
                   onChange={(e) => onUpdateTypeFilter(e.target.value as 'all' | 'park' | 'street')}
                   sx={{
@@ -250,8 +252,9 @@ export default function MapSidebar({
 
               {/* Size Filter */}
               <FormControl fullWidth sx={{ mb: 2 }}>
-                <InputLabel sx={{ color: 'var(--color-text-secondary)' }}>Size</InputLabel>
+                <InputLabel id={`${filterLabelId}-size`} sx={{ color: 'var(--color-text-secondary)' }}>Size</InputLabel>
                 <Select
+                  labelId={`${filterLabelId}-size`}
                   multiple
                   value={filters.sizeFilter}
                   onChange={(e) => onUpdateSizeFilter(typeof e.target.value === 'string' ? e.target.value.split(',') : e.target.value)}
@@ -280,8 +283,9 @@ export default function MapSidebar({
 
               {/* Level Filter */}
               <FormControl fullWidth sx={{ mb: 2 }}>
-                <InputLabel sx={{ color: 'var(--color-text-secondary)' }}>Level</InputLabel>
+                <InputLabel id={`${filterLabelId}-level`} sx={{ color: 'var(--color-text-secondary)' }}>Level</InputLabel>
                 <Select
+                  labelId={`${filterLabelId}-level`}
                   multiple
                   value={filters.levelFilter}
                   onChange={(e) => onUpdateLevelFilter(typeof e.target.value === 'string' ? e.target.value.split(',') : e.target.value)}
@@ -310,8 +314,9 @@ export default function MapSidebar({
 
               {/* Tag Filter */}
               <FormControl fullWidth sx={{ mb: 2 }}>
-                <InputLabel sx={{ color: 'var(--color-text-secondary)' }}>Tags</InputLabel>
+                <InputLabel id={`${filterLabelId}-tags`} sx={{ color: 'var(--color-text-secondary)' }}>Tags</InputLabel>
                 <Select
+                  labelId={`${filterLabelId}-tags`}
                   multiple
                   value={filters.tagFilter}
                   onChange={(e) => onUpdateTagFilter(typeof e.target.value === 'string' ? e.target.value.split(',') as Tag[] : e.target.value as Tag[])}
