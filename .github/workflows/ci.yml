@@ -72,6 +72,7 @@ jobs:
       run: npx playwright install --with-deps chromium
 
     - name: Run Playwright browser smoke tests
+      id: playwright
       run: npm run test:ui
       env:
         # Isolate browser-test records from Jest and all external databases.
@@ -79,7 +80,10 @@ jobs:
         MONGODB_URI: mongodb://127.0.0.1:27017/skateguide_playwright_test
 
     - name: Upload Playwright failure artifacts
-      if: failure()
+      # A passed retry can still leave a trace from the failed attempt.
+      if: >-
+        ${{ !cancelled() && (steps.playwright.outcome == 'failure' ||
+          (steps.playwright.outcome == 'success' && hashFiles('test-results/**/trace.zip') != '')) }}
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: playwright-failure-artifacts
