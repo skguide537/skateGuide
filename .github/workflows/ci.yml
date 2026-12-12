@@ -71,10 +71,27 @@ jobs:
     - name: Install Playwright Chromium
       run: npx playwright install --with-deps chromium
 
+    - name: Select hydration diagnostic PR
+      id: hydration_opt_in
+      env:
+        PR_BASE: ${{ github.event.pull_request.base.ref }}
+        PR_HEAD: ${{ github.event.pull_request.head.ref }}
+        PR_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+      run: |
+        node <<'NODE'
+        const e = process.env;
+        const enabled = e.GITHUB_EVENT_NAME === 'pull_request' &&
+          e.GITHUB_REPOSITORY === 'skguide537/skateGuide' &&
+          e.PR_BASE === 'main' && e.PR_HEAD === 'ci/hydration-host-claim' &&
+          e.PR_REPO === e.GITHUB_REPOSITORY;
+        require('node:fs').appendFileSync(e.GITHUB_OUTPUT, 'enabled=' + Number(enabled) + '\n');
+        NODE
+
     - name: Run Playwright browser smoke tests
       id: playwright
       run: npm run test:ui
       env:
+        SKATEGUIDE_HYDRATION_PROBE: ${{ steps.hydration_opt_in.outputs.enabled }}
         # Isolate browser-test records from Jest and all external databases.
         MONGO_URI: mongodb://127.0.0.1:27017/skateguide_playwright_test
         MONGODB_URI: mongodb://127.0.0.1:27017/skateguide_playwright_test
@@ -90,5 +107,20 @@ jobs:
         path: |
           test-results/
           playwright-report/
+        if-no-files-found: ignore
+        retention-days: 7
+
+    - name: Upload hydration host-claim diagnostics
+      if: >-
+        ${{ !cancelled() && steps.hydration_opt_in.outputs.enabled == '1' &&
+            (steps.playwright.outcome == 'success' || steps.playwright.outcome == 'failure') &&
+            hashFiles('playwright-hydration-diagnostics/attempt-0.json', 'playwright-hydration-diagnostics/attempt-1.json') != '' }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      continue-on-error: true
+      with:
+        name: playwright-hydration-host-claim
+        path: |
+          playwright-hydration-diagnostics/attempt-0.json
+          playwright-hydration-diagnostics/attempt-1.json
         if-no-files-found: ignore
         retention-days: 7

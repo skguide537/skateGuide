@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import { loginFixture } from './test-database';
+import { hostClaimEnabled, startHostClaim } from './hydration-host-claim';
 
 const parkTitle = 'E2E Tel Aviv Plaza';
 const spotDescription = 'Deterministic browser-test plaza with ledges and rails.';
@@ -223,7 +224,7 @@ test('homepage follows a dark system preference when there is no saved theme', a
   await expect(page.getByRole('button', { name: 'Switch to light mode', exact: true })).toBeVisible();
 });
 
-test('homepage shows an accessible 3D loading indicator without renderer errors', async ({ page }) => {
+test('homepage shows an accessible 3D loading indicator without renderer errors', async ({ page, baseURL }, info) => {
   let requestStarted!: () => void;
   let allowModelResponse!: () => void;
   const modelRequestStarted = new Promise<void>((resolve) => {
@@ -240,6 +241,7 @@ test('homepage shows an accessible 3D loading indicator without renderer errors'
     await route.fulfill({ path: path.resolve('public/models/Skateboard.glb') });
   });
   page.on('pageerror', (error) => pageErrors.push(error.message));
+  const finishProbe = hostClaimEnabled() ? await startHostClaim(page, baseURL, info.retry) : undefined;
 
   try {
     await page.goto('/');
@@ -252,6 +254,7 @@ test('homepage shows an accessible 3D loading indicator without renderer errors'
     expect(pageErrors).toEqual([]);
   } finally {
     allowModelResponse();
+    finishProbe?.();
   }
 });
 
