@@ -72,6 +72,8 @@ export default function CollapsibleCommentSection({ skateparkId }: CollapsibleCo
         </Typography>
         <IconButton
           onClick={handleToggle}
+          aria-label="Comments"
+          aria-expanded={isExpanded}
           sx={{ 
             color: 'var(--color-text-secondary)',
             '&:hover': {
