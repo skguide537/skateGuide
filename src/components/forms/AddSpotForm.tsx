@@ -1,6 +1,7 @@
 'use client';
 
 import { Box, Button, Chip, FormControl, FormLabel, InputLabel, MenuItem, OutlinedInput, Select, Switch, TextField, Typography, Autocomplete, CircularProgress } from '@mui/material';
+import { useId } from 'react';
 import { useTheme } from '@/context/ThemeContext';
 import AddSpotMap from '@/components/map/AddSpotMap';
 import { useAddSpotForm } from '@/hooks/useAddSpotForm';
@@ -13,6 +14,8 @@ interface AddSpotFormProps {
 
 export default function AddSpotForm({ coords, setCoords }: AddSpotFormProps) {
     const { theme } = useTheme();
+    const sizeLabelId = useId();
+    const levelsLabelId = useId();
     
     const {
         // Form state
@@ -124,8 +127,9 @@ export default function AddSpotForm({ coords, setCoords }: AddSpotFormProps) {
                     />
                     
                     <FormControl fullWidth sx={{ mb: 2 }}>
-                        <InputLabel>Size</InputLabel>
+                        <InputLabel id={sizeLabelId}>Size</InputLabel>
                     <Select 
+                        labelId={sizeLabelId}
                         value={size} 
                             onChange={(e) => setSize(e.target.value)}
                             label="Size"
@@ -141,8 +145,9 @@ export default function AddSpotForm({ coords, setCoords }: AddSpotFormProps) {
                 </FormControl>
 
                     <FormControl fullWidth sx={{ mb: 2 }}>
-                        <InputLabel>Difficulty Levels</InputLabel>
+                        <InputLabel id={levelsLabelId}>Difficulty Levels</InputLabel>
                     <Select 
+                            labelId={levelsLabelId}
                             multiple
                             value={levelList}
                             onChange={(e) => handleLevelChange(typeof e.target.value === 'string' ? e.target.value.split(',') : e.target.value)}
