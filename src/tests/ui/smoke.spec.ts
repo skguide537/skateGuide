@@ -52,6 +52,53 @@ test('desktop View Map is a single keyboard link that opens the map', async ({ p
   await expect(page.locator('#map-container .leaflet-container')).toBeVisible();
 });
 
+test('desktop Add Spot is a single keyboard link for signed-in skaters', async ({ page }) => {
+  const header = page.getByRole('banner');
+  const addSpot = header.getByRole('link', { name: 'Add New Spot', exact: true });
+  const hintText = 'You need to login to add a spot';
+  const spotPosts: string[] = [];
+  await page.route('**/api/skateparks', (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    spotPosts.push(route.request().url());
+    return route.abort();
+  });
+
+  await page.goto('/');
+  const hint = header.getByLabel(hintText, { exact: true });
+  await expect(header.locator('a[href="/add-spot"]:visible')).toHaveCount(0);
+  await expect(hint.getByRole('button')).toBeDisabled();
+  await hint.hover();
+  await expect(page.getByRole('tooltip')).toHaveText(hintText);
+
+  await page.goto('/login');
+  await page.getByRole('textbox', { name: 'Email *' }).fill(loginFixture.email);
+  await page.getByLabel('Password *').fill(loginFixture.password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page).toHaveURL('/');
+
+  await expect(header.locator('a[href="/add-spot"]:visible')).toHaveCount(1);
+  await expect(addSpot).toHaveAttribute('href', '/add-spot');
+  await expect(addSpot).toHaveJSProperty('tagName', 'A');
+  await expect(addSpot.locator('a, button, input, select, textarea, [tabindex], [role="button"], [role="link"]')).toHaveCount(0);
+
+  await page.mouse.move(0, 0);
+  await header.getByRole('button', { name: /^Switch to (dark|light) mode$/ }).focus();
+  await page.keyboard.press('Tab');
+  await expect(addSpot).toBeFocused();
+  await expect(page.getByRole('tooltip').filter({ hasText: /^Add New Spot$/ })).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(header.getByRole('link', { name: 'View Map', exact: true })).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(addSpot).toBeFocused();
+
+  await page.evaluate(() => { document.documentElement.dataset.testAddSpotNavigation = 'same-document'; });
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL('/add-spot');
+  await expect(page.locator('html')).toHaveAttribute('data-test-add-spot-navigation', 'same-document');
+  await expect(page.getByRole('heading', { name: 'Add New Skate Spot' })).toBeVisible();
+  expect(spotPosts).toEqual([]);
+});
+
 test.describe('mobile map entry', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
