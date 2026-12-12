@@ -301,26 +301,27 @@ export default function NavBar() {
 
                         {/* Map Button */}
                         <Tooltip title="View Map">
-                            <Link href="/map" style={{ textDecoration: 'none' }}>
-                                <IconButton
-                                    sx={{
-                                        color: 'var(--color-accent-blue)',
-                                        backgroundColor: 'rgba(52, 152, 219, 0.1)',
-                                        border: '2px solid var(--color-accent-blue)',
-                                        borderRadius: 'var(--radius-md)',
-                                        transition: 'all var(--transition-fast)',
-                                        boxShadow: 'var(--shadow-sm)',
-                                        p: 1,
-                                        '&:hover': { 
-                                            backgroundColor: 'rgba(52, 152, 219, 0.2)',
-                                            transform: 'translateY(-2px)',
-                                            boxShadow: 'var(--shadow-md)',
-                                        }
-                                    }}
-                                >
-                                    <MapIcon />
-                                </IconButton>
-                            </Link>
+                            <IconButton
+                                component={Link}
+                                href="/map"
+                                style={{ textDecoration: 'none' }}
+                                sx={{
+                                    color: 'var(--color-accent-blue)',
+                                    backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                                    border: '2px solid var(--color-accent-blue)',
+                                    borderRadius: 'var(--radius-md)',
+                                    transition: 'all var(--transition-fast)',
+                                    boxShadow: 'var(--shadow-sm)',
+                                    p: 1,
+                                    '&:hover': {
+                                        backgroundColor: 'rgba(52, 152, 219, 0.2)',
+                                        transform: 'translateY(-2px)',
+                                        boxShadow: 'var(--shadow-md)',
+                                    }
+                                }}
+                            >
+                                <MapIcon />
+                            </IconButton>
                         </Tooltip>
 
                         {user?.role === 'admin' && (
