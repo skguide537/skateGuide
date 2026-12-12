@@ -174,19 +174,19 @@ export function UsersAdminSection() {
                     <Stack direction="row" spacing={1} justifyContent="flex-end">
                       {user.role !== 'admin' ? (
                         <Tooltip title="Promote to admin">
-                          <IconButton color="primary" onClick={() => promote(user._id)}>
+                          <IconButton color="primary" aria-label={`Promote ${user.name || user.email} to admin`} onClick={() => promote(user._id)}>
                             <AdminPanelSettingsIcon />
                           </IconButton>
                         </Tooltip>
                       ) : (
                         <Tooltip title="Remove admin privileges">
-                          <IconButton color="warning" onClick={() => demote(user._id)}>
+                          <IconButton color="warning" aria-label={`Remove admin privileges from ${user.name || user.email}`} onClick={() => demote(user._id)}>
                             <PersonOffIcon />
                           </IconButton>
                         </Tooltip>
                       )}
                       <Tooltip title="Delete user">
-                        <IconButton color="error" onClick={() => setConfirmDeleteUserId(user._id)}>
+                        <IconButton color="error" aria-label={`Delete ${user.name || user.email}`} onClick={() => setConfirmDeleteUserId(user._id)}>
                           <DeleteOutlineIcon />
                         </IconButton>
                       </Tooltip>
