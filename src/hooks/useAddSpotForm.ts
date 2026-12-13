@@ -45,6 +45,7 @@ export const useAddSpotForm = (coords: { lat: number; lng: number } | null, setC
     const [addressSuggestions, setAddressSuggestions] = useState<GeoapifyResult[]>([]);
     const [isLoadingAddress, setIsLoadingAddress] = useState(false);
     const [selectedResult, setSelectedResult] = useState<GeoapifyResult | null>(null);
+    const gpsRequestVersion = useRef(0);
     const addressSearch = useRef<{ version: number; timer?: ReturnType<typeof setTimeout> }>({ version: 0 });
 
     const cancelAddressSearch = useCallback(() => {
@@ -52,7 +53,10 @@ export const useAddSpotForm = (coords: { lat: number; lng: number } | null, setC
         addressSearch.current.version += 1;
     }, []);
 
-    useEffect(() => cancelAddressSearch, [cancelAddressSearch]);
+    useEffect(() => () => {
+        gpsRequestVersion.current += 1;
+        cancelAddressSearch();
+    }, [cancelAddressSearch]);
 
     const resetAddressSearch = useCallback(() => {
         cancelAddressSearch();
@@ -144,6 +148,7 @@ export const useAddSpotForm = (coords: { lat: number; lng: number } | null, setC
 
     // Location methods
     const getMyLocation = async () => {
+        const version = ++gpsRequestVersion.current;
         try {
             // Use browser's geolocation API
             if (!("geolocation" in navigator)) {
@@ -153,6 +158,8 @@ export const useAddSpotForm = (coords: { lat: number; lng: number } | null, setC
             const position = await new Promise<GeolocationPosition>((resolve, reject) => {
                 navigator.geolocation.getCurrentPosition(resolve, reject);
             });
+
+            if (version !== gpsRequestVersion.current) return;
 
             const lat = position.coords.latitude;
             const lng = position.coords.longitude;
@@ -165,12 +172,14 @@ export const useAddSpotForm = (coords: { lat: number; lng: number } | null, setC
                 showToast(`Location set: ${lat.toFixed(4)}, ${lng.toFixed(4)}`, 'success');
             }
         } catch (error: unknown) {
+            if (version !== gpsRequestVersion.current) return;
             const errorMessage = error instanceof Error ? error.message : 'Unable to get location';
             showToast(errorMessage, 'error');
         }
     };
 
     const handleMapClick = (coords: { lat: number; lng: number }) => {
+        gpsRequestVersion.current += 1;
         if (setValidatedCoords(coords.lat, coords.lng)) {
             setLocationMethod('map');
             resetAddressSearch();
@@ -215,6 +224,7 @@ export const useAddSpotForm = (coords: { lat: number; lng: number } | null, setC
 
     // Debounce wrapper (500ms delay)
     const fetchAddressSuggestions = useCallback((query: string) => {
+        gpsRequestVersion.current += 1;
         if (query.length < 3) {
             resetAddressSearch();
             return;
@@ -229,6 +239,7 @@ export const useAddSpotForm = (coords: { lat: number; lng: number } | null, setC
     const handleAddressSelect = useCallback((result: GeoapifyResult | null) => {
         if (!result) return;
 
+        gpsRequestVersion.current += 1;
         resetAddressSearch();
         setSelectedResult(result);
         setFullAddress(result.formatted);
