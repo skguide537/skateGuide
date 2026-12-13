@@ -1,3 +1,4 @@
+import { AppRouterCacheProvider } from '@mui/material-nextjs/v16-appRouter';
 import { Suspense } from 'react';
 import { Inter } from 'next/font/google';
 import './globals.css';
@@ -24,20 +25,22 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={inter.className}>
-        <ThemeProvider>
-          <UserProvider>
-            <ToastProvider>
-              <FavoritesProvider>
-                <GeolocationProvider>
-                  <NavBar />
-                  <Suspense fallback={<Loading />}>
-                    {children}
-                  </Suspense>
-                </GeolocationProvider>
-              </FavoritesProvider>
-            </ToastProvider>
-          </UserProvider>
-        </ThemeProvider>
+        <AppRouterCacheProvider>
+          <ThemeProvider>
+            <UserProvider>
+              <ToastProvider>
+                <FavoritesProvider>
+                  <GeolocationProvider>
+                    <NavBar />
+                    <Suspense fallback={<Loading />}>
+                      {children}
+                    </Suspense>
+                  </GeolocationProvider>
+                </FavoritesProvider>
+              </ToastProvider>
+            </UserProvider>
+          </ThemeProvider>
+        </AppRouterCacheProvider>
       </body>
     </html>
   );
