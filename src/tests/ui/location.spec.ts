@@ -118,7 +118,7 @@ for (const { name, code, message } of [
     expect(timeout).toBeGreaterThan(0);
     expect(Number.isFinite(timeout)).toBe(true);
 
-    const search = page.getByPlaceholder('Search spots, tags, locations...');
+    const search = page.getByRole('textbox', { name: 'Search spots', exact: true });
     await search.fill('E2E Tel Aviv Ledge');
     await expect(map.locator('.leaflet-marker-icon')).toHaveCount(1);
     await page.evaluate((errorCode) => window.locationProbe.finish?.(errorCode), code);

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
 
 test('the mobile map search keeps its accessible name while filtering spots', async ({ page, baseURL }) => {
   await page.route(/^https?:\/\//, (route) => {
@@ -17,6 +17,22 @@ test('the mobile map search keeps its accessible name while filtering spots', as
     ),
   }));
 
+  const title = 'סקייטפארק Quarter Pipe 12';
+  const distractor = 'E2E Tel Aviv Ledge';
+  await page.route(
+    (url) => url.origin === baseURL && url.pathname === '/api/skateparks',
+    async (route) => {
+      if (route.request().method() !== 'GET') return route.abort();
+      const response = await route.fetch({ maxRedirects: 0 });
+      const data = await response.json();
+      await route.fulfill({
+        response,
+        json: data.map((spot: { title: string }) =>
+          spot.title === 'E2E Tel Aviv Plaza' ? { ...spot, title } : spot),
+      });
+    },
+  );
+
   await page.goto('/map');
   const drawer = page.locator('.MuiDrawer-paper');
   await expect(drawer.getByRole('heading', { name: 'Skate Spots', exact: true })).toBeVisible();
@@ -26,13 +42,23 @@ test('the mobile map search keeps its accessible name while filtering spots', as
 
   const search = drawer.getByRole('textbox', { name: 'Search spots', exact: true });
   await expect(search).toBeVisible();
-  await expect(search).toHaveAttribute('placeholder', 'Search spots, tags, locations...');
-  const park = 'E2E Tel Aviv Plaza';
-  await search.fill(park);
-  await expect(search).toHaveValue(park);
-  await expect(markers).toHaveCount(1);
+  await expect(search).toHaveAttribute('placeholder', 'Search names, descriptions, and tags');
+  const matchingSpot = drawer.getByText(title, { exact: true });
+  const otherSpot = drawer.getByText(distractor, { exact: true });
+  await expect(matchingSpot).toBeVisible();
+  await expect(otherSpot).toBeVisible();
 
-  await search.clear();
-  await expect(search).toHaveValue('');
-  await expect(markers).toHaveCount(2);
+  for (const fragment of ['סקייט', 'quarter pipe']) {
+    await search.fill(fragment);
+    await expect(search).toHaveValue(fragment);
+    await expect(markers).toHaveCount(1);
+    await expect(matchingSpot).toBeVisible();
+    await expect(otherSpot).toHaveCount(0);
+
+    await search.clear();
+    await expect(search).toHaveValue('');
+    await expect(markers).toHaveCount(2);
+    await expect(matchingSpot).toBeVisible();
+    await expect(otherSpot).toBeVisible();
+  }
 });
