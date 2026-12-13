@@ -2,6 +2,8 @@ import { defineConfig, devices } from '@playwright/test';
 
 const isCI = Boolean(process.env.GITHUB_ACTIONS || process.env.CI);
 
+const persistenceSpec = '**/add-spot-no-photo-persistence.spec.ts';
+
 export default defineConfig({
   testDir: './src/tests/ui',
   fullyParallel: true,
@@ -26,6 +28,13 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
+      testIgnore: persistenceSpec,
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      name: 'chromium-persistence',
+      testMatch: persistenceSpec,
+      dependencies: ['chromium'],
       use: { ...devices['Desktop Chrome'] },
     },
   ],
