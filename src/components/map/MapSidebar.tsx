@@ -161,7 +161,7 @@ export default function MapSidebar({
           
                      <TextField
              fullWidth
-             placeholder="Search spots, tags, locations..."
+             placeholder="Search names, descriptions, and tags"
              slotProps={{ htmlInput: { 'aria-label': 'Search spots' } }}
              value={filters.searchTerm}
              onChange={(e) => onUpdateSearchTerm(e.target.value)}
