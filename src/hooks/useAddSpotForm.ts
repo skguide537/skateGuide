@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/context/ToastContext';
 import { useUser } from '@/context/UserContext';
@@ -45,6 +45,20 @@ export const useAddSpotForm = (coords: { lat: number; lng: number } | null, setC
     const [addressSuggestions, setAddressSuggestions] = useState<GeoapifyResult[]>([]);
     const [isLoadingAddress, setIsLoadingAddress] = useState(false);
     const [selectedResult, setSelectedResult] = useState<GeoapifyResult | null>(null);
+    const addressSearch = useRef<{ version: number; timer?: ReturnType<typeof setTimeout> }>({ version: 0 });
+
+    const cancelAddressSearch = useCallback(() => {
+        clearTimeout(addressSearch.current.timer);
+        addressSearch.current.version += 1;
+    }, []);
+
+    useEffect(() => cancelAddressSearch, [cancelAddressSearch]);
+
+    const resetAddressSearch = useCallback(() => {
+        cancelAddressSearch();
+        setAddressSuggestions([]);
+        setIsLoadingAddress(false);
+    }, [cancelAddressSearch]);
 
     const { user } = useUser();
     const { showToast, invalidateCache } = useToast();
@@ -145,6 +159,7 @@ export const useAddSpotForm = (coords: { lat: number; lng: number } | null, setC
             
             if (setValidatedCoords(lat, lng)) {
                 setLocationMethod('gps');
+                resetAddressSearch();
                 setFullAddress(''); // Clear address when using GPS
                 setShowMap(true); // Keep map open when using GPS
                 showToast(`Location set: ${lat.toFixed(4)}, ${lng.toFixed(4)}`, 'success');
@@ -158,6 +173,7 @@ export const useAddSpotForm = (coords: { lat: number; lng: number } | null, setC
     const handleMapClick = (coords: { lat: number; lng: number }) => {
         if (setValidatedCoords(coords.lat, coords.lng)) {
             setLocationMethod('map');
+            resetAddressSearch();
             setFullAddress(''); // Clear address when selecting from map
             showToast(`Location selected on map: ${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)}`, 'success');
         }
@@ -176,25 +192,22 @@ export const useAddSpotForm = (coords: { lat: number; lng: number } | null, setC
 
     // Geoapify autocomplete functions
     const debouncedFetchAddress = useCallback(
-        async (query: string) => {
-            if (query.length < 3) {
-                setAddressSuggestions([]);
-                return;
-            }
-
+        async (query: string, version: number) => {
             setIsLoadingAddress(true);
             try {
                 const results = await GeoapifyService.searchAddress(query, 5);
+                if (version !== addressSearch.current.version) return;
                 // Prioritize Israeli addresses for Israeli users
                 const sortedResults = GeoapifyService.sortForIsraeliUsers(results);
                 setAddressSuggestions(sortedResults);
             } catch (error) {
+                if (version !== addressSearch.current.version) return;
                 console.error('Address search error:', error);
                 setAddressSuggestions([]);
                 const errorMessage = error instanceof Error ? error.message : 'Address search failed';
                 showToast(errorMessage, 'error');
             } finally {
-                setIsLoadingAddress(false);
+                if (version === addressSearch.current.version) setIsLoadingAddress(false);
             }
         },
         [showToast]
@@ -202,14 +215,21 @@ export const useAddSpotForm = (coords: { lat: number; lng: number } | null, setC
 
     // Debounce wrapper (500ms delay)
     const fetchAddressSuggestions = useCallback((query: string) => {
-        const timeoutId = setTimeout(() => debouncedFetchAddress(query), 500);
-        return () => clearTimeout(timeoutId);
-    }, [debouncedFetchAddress]);
+        if (query.length < 3) {
+            resetAddressSearch();
+            return;
+        }
+
+        cancelAddressSearch();
+        const { version } = addressSearch.current;
+        addressSearch.current.timer = setTimeout(() => debouncedFetchAddress(query, version), 500);
+    }, [cancelAddressSearch, debouncedFetchAddress, resetAddressSearch]);
 
     // Handle address selection from dropdown
     const handleAddressSelect = useCallback((result: GeoapifyResult | null) => {
         if (!result) return;
 
+        resetAddressSearch();
         setSelectedResult(result);
         setFullAddress(result.formatted);
         
@@ -224,7 +244,7 @@ export const useAddSpotForm = (coords: { lat: number; lng: number } | null, setC
         } else {
             showToast('Invalid coordinates received', 'error');
         }
-    }, [setCoords, showToast]);
+    }, [resetAddressSearch, setCoords, showToast]);
 
     // External links
     const addExternalLink = () => {
