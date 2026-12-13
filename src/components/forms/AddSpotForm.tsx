@@ -16,6 +16,7 @@ export default function AddSpotForm({ coords, setCoords }: AddSpotFormProps) {
     const { theme } = useTheme();
     const sizeLabelId = useId();
     const levelsLabelId = useId();
+    const photoLabelId = useId();
     
     const {
         // Form state
@@ -419,6 +420,7 @@ export default function AddSpotForm({ coords, setCoords }: AddSpotFormProps) {
                             cursor: 'pointer'
                         }}
                         id="file-upload"
+                        aria-labelledby={photoLabelId}
                     />
                     <label 
                         htmlFor="file-upload"
@@ -446,10 +448,10 @@ export default function AddSpotForm({ coords, setCoords }: AddSpotFormProps) {
                         }}
                     >
                         <Box sx={{ textAlign: 'center' }}>
-                            <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5 }}>
-                                📁 Choose Files
+                            <Typography id={photoLabelId} variant="body2" sx={{ fontWeight: 600, mb: 0.5 }}>
+                                <span aria-hidden="true">📁 </span>Choose Files
                             </Typography>
-                            <Typography variant="caption" sx={{ color: 'var(--color-text-secondary)' }}>
+                            <Typography role="status" variant="caption" sx={{ color: 'var(--color-text-secondary)' }}>
                                 {photos && photos.length > 0 
                                     ? `${photos.length} file(s) selected` 
                                     : 'Click to select photos or drag and drop'
