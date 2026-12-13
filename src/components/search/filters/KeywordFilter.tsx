@@ -13,7 +13,7 @@ interface KeywordFilterProps {
 export default function KeywordFilter({ searchTerm, onSearchChange }: KeywordFilterProps) {
     return (
         <TextField
-            placeholder="Search spots, tags, locations..."
+            placeholder="Search names, descriptions, and tags"
             slotProps={{ htmlInput: { 'aria-label': 'Search spots' } }}
             value={searchTerm}
             onChange={(e) => onSearchChange(e.target.value)}

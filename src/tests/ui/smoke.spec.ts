@@ -313,12 +313,17 @@ test('spot listing filters by text and opens full spot details', async ({ page }
   const search = page.getByRole('textbox', { name: 'Search spots', exact: true });
   await expect(page.getByRole('heading', { name: parkTitle })).toBeVisible();
   await expect(search).toBeVisible();
-  await expect(search).toHaveAttribute('placeholder', 'Search spots, tags, locations...');
+  await expect(search).toHaveAttribute('placeholder', 'Search names, descriptions, and tags');
 
   await search.fill('Tel Aviv Ledge');
   await expect(search).toHaveValue('Tel Aviv Ledge');
   await expect(page.getByRole('heading', { name: 'E2E Tel Aviv Ledge' })).toBeVisible();
   await expect(page.getByRole('heading', { name: parkTitle })).toHaveCount(0);
+
+  await search.fill('with ledges and rails');
+  await expect(search).toHaveValue('with ledges and rails');
+  await expect(page.getByRole('heading', { name: parkTitle })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'E2E Tel Aviv Ledge' })).toHaveCount(0);
 
   await search.fill(parkTitle);
   const title = page.getByRole('heading', { name: parkTitle });
