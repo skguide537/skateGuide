@@ -1,3 +1,4 @@
+import { watchRecentSpot, refreshDelay, type RefreshState } from './parkRefresh';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { useToast } from '@/context/ToastContext';
 import { HOME_PAGE_CONSTANTS } from '@/constants/homePage';
@@ -148,42 +149,13 @@ export function useParksData(): {
         }
     }, []);
 
-    // Check for newly added spots when component mounts (only once)
-    useEffect(() => {
-        const checkForNewSpots = () => {
-            const spotJustAdded = localStorage.getItem(HOME_PAGE_CONSTANTS.LOCAL_STORAGE_KEYS.SPOT_JUST_ADDED);
-            const spotAddedAt = localStorage.getItem(HOME_PAGE_CONSTANTS.LOCAL_STORAGE_KEYS.SPOT_ADDED_AT);
-            
-            if (spotJustAdded === 'true' && spotAddedAt) {
-                const timeSinceAdded = Date.now() - parseInt(spotAddedAt);
-                if (timeSinceAdded < HOME_PAGE_CONSTANTS.TIMEOUTS.NEW_SPOT_THRESHOLD) {
-                    localStorage.removeItem(HOME_PAGE_CONSTANTS.LOCAL_STORAGE_KEYS.SPOT_JUST_ADDED);
-                    localStorage.removeItem(HOME_PAGE_CONSTANTS.LOCAL_STORAGE_KEYS.SPOT_ADDED_AT);
-                    setTimeout(() => {
-                        void (async () => {
-                            await fetchParks();
-                        })();
-                    }, HOME_PAGE_CONSTANTS.TIMEOUTS.NEW_SPOT_REFRESH);
-                }
-            }
-        };
-        checkForNewSpots();
-        const timer = setTimeout(checkForNewSpots, HOME_PAGE_CONSTANTS.TIMEOUTS.NEW_SPOT_CHECK);
-        return () => clearTimeout(timer);
-    }, [fetchParks]);
+    // Keep consumed markers across React's effect cleanup and replay.
+    const refreshState = useRef<RefreshState>({});
+    useEffect(() => watchRecentSpot(refreshState.current, fetchParks), [fetchParks]);
 
     // Background refresh - periodically update data based on user preference
     useEffect(() => {
-        const getUserRefreshInterval = () => {
-            const saved = localStorage.getItem(HOME_PAGE_CONSTANTS.LOCAL_STORAGE_KEYS.REFRESH_INTERVAL);
-            if (saved) {
-                const interval = parseInt(saved);
-                return interval > 0 ? interval * 60 * 1000 : HOME_PAGE_CONSTANTS.BACKGROUND_REFRESH_INTERVAL;
-            }
-            return HOME_PAGE_CONSTANTS.BACKGROUND_REFRESH_INTERVAL;
-        };
-
-        const refreshInterval = getUserRefreshInterval();
+        const refreshInterval = refreshDelay();
         const interval = setInterval(() => {
             // Only refresh if user is actively viewing the page
             if (document.visibilityState === 'visible') {

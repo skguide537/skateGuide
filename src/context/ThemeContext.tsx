@@ -2,6 +2,8 @@
 
 import React, { createContext, useContext, useEffect, useState, useSyncExternalStore } from 'react';
 
+import { readStorage, writeStorage } from '@/lib/optionalStorage';
+
 type Theme = 'light' | 'dark';
 
 interface ThemeContextType {
@@ -20,8 +22,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const isHydrated = useSyncExternalStore(subscribeToHydration, () => true, () => false);
   const [preferredTheme, setThemeState] = useState<Theme>(() => {
     if (typeof window !== 'undefined') {
-      const savedTheme = localStorage.getItem('skateGuide-theme') as Theme;
-      if (savedTheme) return savedTheme;
+      const savedTheme = readStorage('skateGuide-theme');
+      if (savedTheme === 'light' || savedTheme === 'dark') return savedTheme;
       
       const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
       return prefersDark ? 'dark' : 'light';
@@ -33,7 +35,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!isHydrated) return;
     document.body.setAttribute('data-theme', theme);
-    localStorage.setItem('skateGuide-theme', theme);
+    writeStorage('skateGuide-theme', theme);
   }, [isHydrated, theme]);
 
   const toggleTheme = () => {

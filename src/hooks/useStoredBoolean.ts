@@ -1,6 +1,8 @@
 'use client';
 
-import { useCallback, useSyncExternalStore } from 'react';
+import { useCallback, useState, useSyncExternalStore } from 'react';
+
+import { readStorage, writeStorage } from '@/lib/optionalStorage';
 
 const STORAGE_CHANGE_EVENT = 'skateGuide:storage-change';
 
@@ -14,22 +16,23 @@ function subscribe(onStoreChange: () => void): () => void {
   };
 }
 
-function readStoredBoolean(key: string): string | null {
-  return typeof window === 'undefined' ? null : window.localStorage.getItem(key);
-}
-
 export function parseStoredBoolean(value: string | null, fallback: boolean): boolean {
   if (value === null) return fallback;
   return value === 'true';
 }
 
 export function useStoredBoolean(key: string, fallback: boolean): [boolean, (value: boolean) => void] {
-  const getSnapshot = useCallback(() => readStoredBoolean(key), [key]);
+  const [temporary, setTemporary] = useState<{ key: string; value: boolean } | null>(null);
+  const getSnapshot = useCallback(() => readStorage(key), [key]);
   const storedValue = useSyncExternalStore(subscribe, getSnapshot, () => null);
   const setValue = useCallback((value: boolean) => {
-    window.localStorage.setItem(key, String(value));
+    if (!writeStorage(key, String(value)) || readStorage(key) !== String(value)) {
+      setTemporary({ key, value });
+      return;
+    }
+    setTemporary(null);
     window.dispatchEvent(new Event(STORAGE_CHANGE_EVENT));
   }, [key]);
 
-  return [parseStoredBoolean(storedValue, fallback), setValue];
+  return [temporary?.key === key ? temporary.value : parseStoredBoolean(storedValue, fallback), setValue];
 }
