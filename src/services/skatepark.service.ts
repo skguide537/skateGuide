@@ -585,23 +585,20 @@ class SkateparkService {
 
 
     public async reportSkatepark(parkId: string, userId: string, reason: string): Promise<string> {
-        const skatepark = await this.checkSkatepark(parkId);
+        const report: IReport = { reportedBy: userId, reason, createdAt: new Date() };
+        // MongoDB rechecks the duplicate predicate when concurrent writes contend.
+        const result = await SkateparkModel.updateOne(
+            { _id: parkId, "reports.reportedBy": { $ne: userId } },
+            { $push: { reports: report } },
+            { runValidators: true }
+        );
 
-        const alreadyReported = skatepark.reports?.some(r => r.reportedBy?.toString() === userId);
-        if (alreadyReported) throw new BadRequestError("User already reported this park.");
-
-        const now = new Date();
-        const createdAt = new Date(`${now.toLocaleDateString()} ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`);
-
-        const report: IReport = {
-            reportedBy: userId,
-            reason: reason,
-            createdAt: createdAt
-        };
-
-        if (!skatepark.reports) skatepark.reports = [];
-        skatepark.reports.push(report);
-        await skatepark.save();
+        if (!result.matchedCount) {
+            if (!await SkateparkModel.exists({ _id: parkId })) {
+                throw new NotFoundError(`Skatepark with _id ${parkId} not found.`);
+            }
+            throw new BadRequestError("User already reported this park.");
+        }
 
         return "Report submitted successfully.";
     }
