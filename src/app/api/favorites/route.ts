@@ -67,10 +67,16 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: "Unauthorized - Please login" }, { status: 401 });
         }
 
-        const { spotId } = await request.json();
+        const spotId = (await request.json().catch(() => null))?.spotId;
         if (!spotId) {
             return NextResponse.json({ error: "Spot ID is required" }, { status: 400 });
         }
+
+        if (typeof spotId !== 'string' || !ObjectId.isValid(spotId)) {
+            return NextResponse.json({ error: "Invalid spot ID" }, { status: 400 });
+        }
+        const spotObjectId = new ObjectId(spotId);
+        const id = spotObjectId.toHexString();
 
         const { db } = await connectToDatabase();
         if (!db) {
@@ -79,7 +85,7 @@ export async function POST(request: NextRequest) {
 
         // Check if spot exists
         const spot = await db.collection('skateparks').findOne(
-            { _id: new ObjectId(spotId) },
+            { _id: spotObjectId },
             { projection: { _id: 1 } }
         );
 
@@ -87,46 +93,52 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: "Spot not found" }, { status: 404 });
         }
 
-        // Get current user favorites
-        const user = await db.collection('users').findOne(
+        // Compute membership and toggle in one document update. Preserve order and
+        // recognize both ObjectIds and their string form in existing lists.
+        const users = db.collection('users');
+        const current = { $ifNull: ['$favorites', []] };
+        const withoutSpot = {
+            $filter: {
+                input: current,
+                as: 'favorite',
+                cond: { $ne: [{ $toString: '$$favorite' }, id] }
+            }
+        };
+        const user = await users.findOneAndUpdate(
             { _id: new ObjectId(currentUser._id) },
-            { projection: { favorites: 1 } }
+            [{
+                $set: {
+                    favorites: {
+                        $let: {
+                            vars: { remaining: withoutSpot },
+                            in: {
+                                $cond: [
+                                    { $eq: [{ $size: '$$remaining' }, { $size: current }] },
+                                    { $concatArrays: [current, [spotObjectId]] },
+                                    '$$remaining'
+                                ]
+                            }
+                        }
+                    }
+                }
+            }],
+            { returnDocument: 'after', projection: { favorites: 1 }, includeResultMetadata: false }
         );
 
         if (!user) {
             return NextResponse.json({ error: "User not found" }, { status: 404 });
         }
 
-        const currentFavorites = user.favorites || [];
-        const spotObjectId = new ObjectId(spotId);
-        
-        let newFavorites: ObjectId[];
-        let action: 'added' | 'removed';
+        const favorites: string[] = user.favorites.map(String);
+        const action = favorites.includes(id) ? 'added' : 'removed';
+        // The public count is a separate read and can reflect subsequent toggles.
+        const count = await users.countDocuments({ favorites: spotObjectId });
 
-        if (currentFavorites.some((fav: any) => fav.toString() === spotId)) {
-            // Remove from favorites
-            newFavorites = currentFavorites.filter((fav: any) => fav.toString() !== spotId);
-            action = 'removed';
-        } else {
-            // Add to favorites
-            newFavorites = [...currentFavorites, spotObjectId];
-            action = 'added';
-        }
-
-        // Update user's favorites
-        await db.collection('users').updateOne(
-            { _id: new ObjectId(currentUser._id) },
-            { $set: { favorites: newFavorites } }
-        );
-
-        // Compute new count for this spot
-        const count = await db.collection('users').countDocuments({ favorites: spotObjectId });
-
-        return NextResponse.json({ 
+        return NextResponse.json({
             message: `Spot ${action} from favorites`,
             action,
             count,
-            favorites: newFavorites.map((fav: any) => fav.toString())
+            favorites
         });
     } catch (error: any) {
         // Log error in development only
