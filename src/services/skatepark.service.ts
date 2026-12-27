@@ -549,23 +549,37 @@ class SkateparkService {
     }
 
     public async rateSkatepark(parkId: string, userId: string, rating: number): Promise<string> {
-        if (rating < 1 || rating > 5) throw new BadRequestError("Rating must be between 1 and 5.");
-
-        const skatepark = await this.checkSkatepark(parkId);
-
-        const existingRating = skatepark.rating.find(r => r.userId?.toString() === userId);
-
-        if (existingRating) {
-            existingRating.value = rating;
-        } else {
-            skatepark.rating.push({ userId, value: rating }); ``
+        if (!Number.isFinite(rating) || rating < 1 || rating > 5) {
+            throw new BadRequestError("Rating must be between 1 and 5.");
         }
 
-        // Recalculate average rating
-        const total = skatepark.rating.reduce((sum: number, r: { value: number }) => sum + r.value, 0);
-        skatepark.avgRating = total / skatepark.rating.length;
-
-        await skatepark.save();
+        // Mongoose does not cast pipeline values or generate subdocument IDs.
+        const voter = new mongoose.Types.ObjectId(userId);
+        const ratings = { $ifNull: ["$rating", []] };
+        const mine = { $filter: { input: ratings, cond: { $eq: ["$$this.userId", voter] } } };
+        const others = { $filter: { input: ratings, cond: { $ne: ["$$this.userId", voter] } } };
+        const result = await SkateparkModel.updateOne({ _id: parkId }, [
+            {
+                $set: {
+                    rating: {
+                        $let: {
+                            vars: { mine },
+                            in: {
+                                $concatArrays: [others, [{
+                                    _id: { $ifNull: [{ $arrayElemAt: ["$$mine._id", 0] }, new mongoose.Types.ObjectId()] },
+                                    userId: voter,
+                                    value: rating,
+                                }]],
+                            },
+                        },
+                    },
+                },
+            },
+            // A separate stage reads the updated array within the same atomic write.
+            { $set: { avgRating: { $avg: "$rating.value" } } },
+        ]);
+        if (!result.matchedCount) throw new NotFoundError(`Skatepark with _id ${parkId} not found.`);
+        this.invalidateCache();
         return "Skatepark rated successfully.";
     }
 
