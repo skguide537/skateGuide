@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { 
   Box, 
   TextField, 
@@ -28,34 +28,35 @@ export default function CommentComposer({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const pending = useRef(false);
   const maxLength = 2000;
   const remainingChars = maxLength - commentBody.length;
   const isDisabled = commentBody.trim().length === 0 || isSubmitting;
 
   const handleSubmit = async () => {
-    if (isDisabled) return;
+    if (isDisabled || pending.current) return;
+    pending.current = true;
 
     setIsSubmitting(true);
     setError(null);
 
+    let newComment: CommentDTO;
     try {
-      const newComment = await commentsClient.createComment({
+      newComment = await commentsClient.createComment({
         skateparkId,
         body: commentBody.trim()
       });
-
-      // Clear the form
-      setCommentBody('');
-      
-      // Notify parent component
-      onCommentCreated(newComment);
     } catch (err: any) {
       const errorMessage = err.message || 'Failed to create comment';
       setError(errorMessage);
       onError(errorMessage);
+      return;
     } finally {
+      pending.current = false;
       setIsSubmitting(false);
     }
+    setCommentBody('');
+    onCommentCreated(newComment);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {

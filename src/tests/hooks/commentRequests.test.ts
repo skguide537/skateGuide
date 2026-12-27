@@ -145,3 +145,36 @@ it('dispatches only the active session during effect replay on the same visit', 
     expect(renderComments('A')).toMatchObject({ comments: [{ id: 'current' }], isLoading: false });
     stop();
 });
+
+it('keeps confirmed writes when refresh fails and ignores old mutation callbacks', async () => {
+    const comment = {
+        id: 'one', skateparkId: 'A', body: 'posted', userId: 'author', userName: 'Rider',
+        userPhotoUrl: '', userRole: 'user', createdAt: '', updatedAt: '', canEdit: true, canDelete: true,
+    };
+    mockList.mockResolvedValueOnce(page([], 1, 0));
+    const view = renderComments('A');
+    const stop = mockStart();
+    const flush = () => new Promise<void>(resolve => setImmediate(resolve));
+    await flush();
+    mockList.mockRejectedValueOnce(new Error('offline'));
+    expect(view.confirmChange({ kind: 'created', comment })).toBe(true);
+    await flush();
+    expect(renderComments('A')).toMatchObject({ comments: [comment], total: 1, error: 'offline' });
+
+    mockList.mockRejectedValueOnce(new Error('offline'));
+    view.confirmChange({ kind: 'updated', comment: { ...comment, body: 'edited', userName: 'Unknown User' } });
+    await flush();
+    expect(renderComments('A')).toMatchObject({ comments: [{ body: 'edited', userName: 'Rider' }], total: 1 });
+
+    mockList.mockRejectedValueOnce(new Error('offline'));
+    view.confirmChange({ kind: 'deleted', id: comment.id });
+    await flush();
+    expect(renderComments('A')).toMatchObject({ comments: [], total: 0, error: 'offline' });
+    stop();
+    renderComments('B');
+    const cleanup = mockStart();
+    mockSet.mockClear();
+    expect(view.confirmChange({ kind: 'created', comment })).toBe(false);
+    expect(mockSet).not.toHaveBeenCalled();
+    cleanup();
+});

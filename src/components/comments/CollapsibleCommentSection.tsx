@@ -2,7 +2,8 @@
 
 import React from 'react';
 import { 
-  Box, 
+  Box,
+  Button,
   Typography, 
   IconButton, 
   Collapse,
@@ -25,7 +26,9 @@ const STORAGE_KEY = 'skateGuide-comments-expanded';
 
 export default function CollapsibleCommentSection({ skateparkId }: CollapsibleCommentSectionProps) {
   const [isExpanded, setIsExpanded] = useStoredBoolean(STORAGE_KEY, false);
-  const { comments, total, isLoading: commentsLoading, error: commentsError, refresh } = useComments(skateparkId);
+  const {
+    comments, total, isLoading: commentsLoading, error: commentsError, refresh, confirmChange, isCurrentVisit
+  } = useComments(skateparkId);
   const { user } = useUser();
   const { showToast } = useToast();
 
@@ -34,20 +37,19 @@ export default function CollapsibleCommentSection({ skateparkId }: CollapsibleCo
   };
 
   const handleCommentCreated = (comment: CommentDTO) => {
-    refresh();
+    if (confirmChange({ kind: 'created', comment })) showToast('Comment posted.', 'success');
   };
 
   const handleCommentUpdated = (comment: CommentDTO) => {
-    refresh();
+    if (confirmChange({ kind: 'updated', comment })) showToast('Comment updated.', 'success');
   };
 
   const handleCommentDeleted = (commentId: string) => {
-    refresh();
+    if (confirmChange({ kind: 'deleted', id: commentId })) showToast('Comment deleted.', 'success');
   };
 
   const handleError = (error: string) => {
-    console.error('Comment action error:', error);
-    showToast(error, 'error');
+    if (isCurrentVisit()) showToast(error, 'error');
   };
 
   return (
@@ -114,12 +116,15 @@ export default function CollapsibleCommentSection({ skateparkId }: CollapsibleCo
             )}
             
             {commentsError && (
-              <Typography color="error" sx={{ textAlign: 'center', py: 2 }}>
-                Error: {commentsError}
-              </Typography>
+              <Box role="alert">
+                <Typography color="error" sx={{ textAlign: 'center', py: 2 }}>
+                  Error: {commentsError}
+                </Typography>
+                <Button onClick={refresh}>Try again</Button>
+              </Box>
             )}
             
-            {comments.length === 0 && !commentsLoading && (
+            {comments.length === 0 && !commentsLoading && !commentsError && (
               <Typography sx={{ color: 'var(--color-text-secondary)', textAlign: 'center', py: 2 }}>
                 No comments yet. Be the first to comment!
               </Typography>
@@ -141,28 +146,18 @@ export default function CollapsibleCommentSection({ skateparkId }: CollapsibleCo
               </React.Fragment>
             ))}
           </Box>
-
-          {/* Comment Composer - At the bottom when expanded */}
-          <Box sx={{ mt: 2 }}>
-            <CommentComposer 
-              skateparkId={skateparkId}
-              onCommentCreated={handleCommentCreated}
-              onError={handleError}
-            />
-          </Box>
         </Box>
       </Collapse>
 
-      {/* Collapsed state - show composer only */}
-      {!isExpanded && (
-        <Box sx={{ p: 2, borderTop: '1px solid var(--color-border)' }}>
-          <CommentComposer 
-            skateparkId={skateparkId}
-            onCommentCreated={handleCommentCreated}
-            onError={handleError}
-          />
-        </Box>
-      )}
+      {/* Keep the draft and pending request across disclosure changes. */}
+      <Box sx={{ p: 2, borderTop: isExpanded ? undefined : '1px solid var(--color-border)' }}>
+        <CommentComposer
+          key={skateparkId}
+          skateparkId={skateparkId}
+          onCommentCreated={handleCommentCreated}
+          onError={handleError}
+        />
+      </Box>
     </Box>
   );
 }
