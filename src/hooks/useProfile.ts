@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { userClient } from '@/services/userClient';
 import { logger } from '@/lib/logger';
 
@@ -11,89 +11,65 @@ export interface ProfileData {
   error: string | null;
 }
 
-/**
- * Custom hook for managing user profile data
- * Fetches profile, spots, comments, and stats for a given user
- */
+const empty = { profile: null, spots: [], comments: [], stats: null, error: null };
+
 export function useProfile(userId: string | null) {
-  const [profile, setProfile] = useState<any | null>(null);
-  const [spots, setSpots] = useState<any[]>([]);
-  const [comments, setComments] = useState<any[]>([]);
-  const [stats, setStats] = useState<any | null>(null);
-  const [completedUserId, setCompletedUserId] = useState<string | null>(null);
-  const isLoading = Boolean(userId && completedUserId !== userId);
-  const [error, setError] = useState<string | null>(null);
+  // Returning to the same ID after another visit must start a fresh load.
+  const visit = useMemo(() => ({ userId }), [userId]);
+  const active = useRef<{ visit: typeof visit; request: number } | null>(null);
+  const [result, setResult] = useState<{ data: ProfileData; visit: typeof visit } | null>(null);
 
   const fetchProfile = useCallback(async () => {
-    if (!userId) {
-      return;
-    }
+    const session = active.current;
+    const id = visit.userId;
+    if (!id || !session || session.visit !== visit) return;
+    const request = ++session.request;
+    const current = () => active.current === session && session.request === request;
 
     try {
-      // Fetch profile first
-      const profileData = await userClient.getProfile(userId);
-      setProfile(profileData);
-      setError(null);
-
-      // Fetch other data in parallel, handle missing data gracefully
-      const [spotsData, commentsData, statsData] = await Promise.allSettled([
-        userClient.getSpots(userId, 1, 20),
-        userClient.getComments(userId, 5),
-        userClient.getStats(userId),
+      const profile = await userClient.getProfile(id);
+      if (!current()) return;
+      const [spots, comments, stats] = await Promise.allSettled([
+        userClient.getSpots(id, 1, 20),
+        userClient.getComments(id, 5),
+        userClient.getStats(id),
       ]);
+      if (!current()) return;
 
-      // Handle spots
-      if (spotsData.status === 'fulfilled') {
-        setSpots(spotsData.value.data || []);
-      } else {
-        logger.warn('Failed to fetch spots', spotsData.reason, 'useProfile');
-        setSpots([]);
-      }
+      if (spots.status === 'rejected') logger.warn('Failed to fetch spots', spots.reason, 'useProfile');
+      if (comments.status === 'rejected') logger.warn('Failed to fetch comments', comments.reason, 'useProfile');
+      if (stats.status === 'rejected') logger.warn('Failed to fetch stats', stats.reason, 'useProfile');
 
-      // Handle comments
-      if (commentsData.status === 'fulfilled') {
-        setComments(commentsData.value.comments || []);
-      } else {
-        logger.warn('Failed to fetch comments', commentsData.reason, 'useProfile');
-        setComments([]);
-      }
-
-      // Handle stats
-      if (statsData.status === 'fulfilled') {
-        setStats(statsData.value);
-      } else {
-        logger.warn('Failed to fetch stats', statsData.reason, 'useProfile');
-        setStats(null);
-      }
+      const data: ProfileData = {
+        profile, isLoading: false, error: null,
+        spots: spots.status === 'fulfilled' ? spots.value.data || [] : [],
+        comments: comments.status === 'fulfilled' ? comments.value.comments || [] : [],
+        stats: stats.status === 'fulfilled' ? stats.value : null,
+      };
+      setResult({ visit, data });
     } catch (err: unknown) {
-      const errorMessage = err instanceof Error ? err.message : 'Failed to load profile';
+      if (!current()) return;
+      const error = err instanceof Error ? err.message : 'Failed to load profile';
       logger.error('Error loading profile', err, 'useProfile');
-      setError(errorMessage);
-    } finally {
-      setCompletedUserId(userId);
+      setResult({ visit, data: { ...empty, isLoading: false, error } });
     }
-  }, [userId]);
+  }, [visit]);
 
-  const refetch = useCallback(() => {
-    setCompletedUserId(null);
-    setError(null);
-    return fetchProfile();
-  }, [fetchProfile]);
+  const refetch = useCallback(async () => {
+    if (!visit.userId || active.current?.visit !== visit) return;
+    setResult(null);
+    await fetchProfile();
+  }, [visit, fetchProfile]);
 
   useEffect(() => {
-    void (async () => {
-      await fetchProfile();
-    })();
-  }, [fetchProfile]);
+    const session = { visit, request: 0 };
+    active.current = session;
+    void Promise.resolve().then(() => {
+      if (active.current === session && session.request === 0) return fetchProfile();
+    });
+    return () => { active.current = null; };
+  }, [visit, fetchProfile]);
 
-  return {
-    profile,
-    spots,
-    comments,
-    stats,
-    isLoading,
-    error,
-    refetch,
-  };
+  const data: ProfileData = result?.visit === visit ? result.data : { ...empty, isLoading: Boolean(userId) };
+  return { ...data, refetch };
 }
-
