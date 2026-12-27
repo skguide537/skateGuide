@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { useParams } from 'next/navigation';
-import { Container, Typography, Box, CircularProgress, Avatar, Chip, Stack, Tooltip, Grid } from '@mui/material';
+import { useTranslation } from '@/i18n/LocaleProvider';
+import { Button, Container, Typography, Box, CircularProgress, Avatar, Chip, Stack, Tooltip, Grid } from '@mui/material';
 import { useProfile } from '@/hooks/useProfile';
 import { useUser } from '@/context/UserContext';
 import { formatJoinedDate } from '@/utils/timeUtils';
@@ -20,6 +21,7 @@ import CommentsTab from '@/components/profile/CommentsTab';
 import SettingsTab from '@/components/profile/SettingsTab';
 
 export default function ProfilePage() {
+  const t = useTranslation();
   const params = useParams();
   const userId = params.userId as string;
   const { user: currentUser } = useUser();
@@ -42,9 +44,10 @@ export default function ProfilePage() {
   if (error) {
     return (
       <Container maxWidth="lg" sx={{ mt: 4 }}>
-        <Typography variant="h4" color="error">
+        <Typography variant="h4" color="error" role="alert">
           Error loading profile: {error}
         </Typography>
+        <Button onClick={refetch}>{t('Try again')}</Button>
       </Container>
     );
   }
