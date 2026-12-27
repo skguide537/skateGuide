@@ -54,7 +54,9 @@ class SkateparkClient {
     
     const json = await response.json();
     if (Array.isArray(json)) return json;
-    return (json?.data || json?.parks || []) as BaseSkatepark[];
+    if (Array.isArray(json?.data)) return json.data;
+    if (Array.isArray(json?.parks)) return json.parks;
+    throw new Error('Invalid skatepark list response');
   }
 
   /**
