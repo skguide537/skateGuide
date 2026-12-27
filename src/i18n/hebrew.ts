@@ -80,6 +80,7 @@ const hebrew: Record<string, string> = {
   'Change Map Style': 'שינוי סגנון המפה',
   'Toggle Sidebar': 'פתיחה או סגירה של רשימת הספוטים',
   'Your Location': 'המיקום שלך',
+  'Try again': 'נסו שוב',
   'Error:': 'שגיאה:',
   'Unable to load skateparks': 'לא הצלחנו לטעון את הספוטים',
   'Loading Interactive Map...': 'טוענים את המפה…',

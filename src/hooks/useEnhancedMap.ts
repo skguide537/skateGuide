@@ -27,24 +27,38 @@ export const useEnhancedMap = (userLocation: [number, number] | null) => {
   // Refs
   const mapRef = useRef<Map | null>(null);
 
-  // Fetch spots data
+  // Cache invalidations may overlap the initial request or a retry.
+  const requestId = useRef(0);
+  const hasLoaded = useRef(false);
+
   const fetchSpots = useCallback(async () => {
+    const id = ++requestId.current;
     try {
       const data = await skateparkClient.getAllSkateparks();
+      if (id !== requestId.current) return;
+      hasLoaded.current = true;
       setSpots(data);
+      setError(null);
     } catch (err) {
-      setError('Unable to load skateparks');
+      if (id !== requestId.current) return;
+      if (!hasLoaded.current) setError('Unable to load skateparks');
       logger.error('Failed to load skateparks', err, 'useEnhancedMap');
     } finally {
-      setIsLoading(false);
+      if (id === requestId.current) setIsLoading(false);
     }
   }, []);
+
+  const retry = useCallback(() => {
+    setIsLoading(true);
+    void fetchSpots();
+  }, [fetchSpots]);
 
   // Initial data fetch
   useEffect(() => {
     void (async () => {
       await fetchSpots();
     })();
+    return () => { requestId.current++; };
   }, [fetchSpots]);
 
   // Subscribe to cache invalidation events
@@ -228,6 +242,7 @@ export const useEnhancedMap = (userLocation: [number, number] | null) => {
     setMapRef,
     
     // Data refresh
-    fetchSpots
+    fetchSpots,
+    retry
   };
 };

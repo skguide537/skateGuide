@@ -7,6 +7,7 @@ import { useEffect, useRef } from 'react';
 import { Map } from 'leaflet';
 import { 
   Box, 
+  Button,
   IconButton, 
   Tooltip, 
   Drawer,
@@ -65,6 +66,7 @@ export default function EnhancedMap({ userLocation }: MapProps) {
     selectedSpot,
     isLoading,
     error,
+    retry,
     currentMapStyle,
     filterState,
     
@@ -109,7 +111,14 @@ export default function EnhancedMap({ userLocation }: MapProps) {
 
   
   if (error) {
-    return <div role="alert">{t('Error:')} {t(error)}</div>;
+    return (
+      <Box sx={{ p: 2 }}>
+        <div role="alert">{t('Error:')} {t(error)}</div>
+        <Button onClick={retry} disabled={isLoading}>
+          {isLoading ? t('Loading spots...') : t('Try again')}
+        </Button>
+      </Box>
+    );
   }
 
   const mapCenter = MapService.getMapCenter(userLocation);
