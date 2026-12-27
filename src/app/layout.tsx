@@ -1,4 +1,7 @@
 import { AppRouterCacheProvider } from '@mui/material-nextjs/v16-appRouter';
+import { cookies } from 'next/headers';
+import { LocaleProvider, LocaleSurface } from '@/i18n/LocaleProvider';
+import { localeCookie, localeDirection, resolveLocale } from '@/i18n/locale';
 import { Suspense } from 'react';
 import { Inter } from 'next/font/google';
 import './globals.css';
@@ -17,29 +20,34 @@ export const metadata = {
   description: 'Find, rate, and share skateparks around your city. From wooden ramps to metallic rails, discover the best spots for skating.',
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const locale = resolveLocale((await cookies()).get(localeCookie)?.value);
   return (
-    <html lang="en">
+    <html lang={locale} dir={localeDirection(locale)}>
       <body className={inter.className}>
         <AppRouterCacheProvider>
-          <ThemeProvider>
-            <UserProvider>
-              <ToastProvider>
-                <FavoritesProvider>
-                  <GeolocationProvider>
-                    <NavBar />
-                    <Suspense fallback={<Loading />}>
-                      {children}
-                    </Suspense>
-                  </GeolocationProvider>
-                </FavoritesProvider>
-              </ToastProvider>
-            </UserProvider>
-          </ThemeProvider>
+          <LocaleProvider locale={locale}>
+            <ThemeProvider>
+              <UserProvider>
+                <ToastProvider>
+                  <FavoritesProvider>
+                    <GeolocationProvider>
+                      <LocaleSurface><NavBar /></LocaleSurface>
+                      <div lang="en" dir="ltr" className="route-content">
+                        <Suspense fallback={<Loading />}>
+                          {children}
+                        </Suspense>
+                      </div>
+                    </GeolocationProvider>
+                  </FavoritesProvider>
+                </ToastProvider>
+              </UserProvider>
+            </ThemeProvider>
+          </LocaleProvider>
         </AppRouterCacheProvider>
       </body>
     </html>

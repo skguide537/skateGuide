@@ -29,6 +29,8 @@ import PersonAddIcon from '@mui/icons-material/PersonAdd';
 import PersonIcon from '@mui/icons-material/Person';
 import AdminPanelSettingsIcon from '@mui/icons-material/AdminPanelSettings';
 import Link from 'next/link';
+import { useDirection, useLocale, useTranslation } from '@/i18n/LocaleProvider';
+import { localeCookie } from '@/i18n/locale';
 import { useGeolocationContext } from '@/context/GeolocationContext';
 
 const locationFailureMessages = {
@@ -44,13 +46,17 @@ export default function NavBar() {
     const { theme, toggleTheme } = useTheme();
     const router = useRouter();
     const pathname = usePathname();
+    const locale = useLocale();
+    const direction = useDirection();
+    const t = useTranslation();
+    const nextLocale = locale === 'he' ? 'en' : 'he';
     const geolocation = useGeolocationContext();
     const locationBusy = geolocation.status === 'loading' || geolocation.status === 'success';
-    const locationStatus = geolocation.status === 'fallback'
+    const locationStatus = t(geolocation.status === 'fallback'
         ? locationFailureMessages[geolocation.failureReason]
         : geolocation.status === 'loading' ? 'Requesting device location…'
         : geolocation.status === 'success' ? 'Device location enabled for this session.'
-        : '';
+        : '');
 
     const handleOpenNavMenu = (event: React.MouseEvent<HTMLElement>) => {
         setAnchorElNav(event.currentTarget);
@@ -62,7 +68,7 @@ export default function NavBar() {
 
     const handleLogout = () => {
         logout();
-        showToast('Logged out successfully', 'success');
+        showToast(t('Logged out successfully'), 'success');
         setTimeout(() => router.push('/login'), 1000);
     };
 
@@ -97,11 +103,11 @@ export default function NavBar() {
                         noWrap
                         onClick={handleHomeClick}
                         sx={{
-                            mr: { xs: 1, md: 3 },
+                            marginInlineEnd: { xs: 1, md: 3 },
                             fontWeight: 800,
                             color: 'var(--color-accent-green)',
                             cursor: 'pointer',
-                            fontSize: { xs: '1.25rem', md: '1.5rem' },
+                            fontSize: { xs: '1.125rem', sm: '1.25rem', md: '1.5rem' },
                             flexShrink: 0,
                             transition: 'all var(--transition-fast)',
                             textShadow: '0 2px 4px rgba(0, 0, 0, 0.3)',
@@ -116,21 +122,35 @@ export default function NavBar() {
                     </Typography>
 
                     <Button
+                        size="small"
+                        lang={nextLocale}
+                        dir={nextLocale === 'he' ? 'rtl' : 'ltr'}
+                        onClick={() => {
+                            const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+                            document.cookie = `${localeCookie}=${nextLocale}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
+                            window.location.reload();
+                        }}
+                        sx={{ minWidth: 0, marginInlineEnd: 1, textTransform: 'none' }}
+                    >
+                        {nextLocale === 'en' ? 'English' : 'עברית'}
+                    </Button>
+
+                    <Button
                         variant="outlined"
                         size="small"
                         aria-disabled={locationBusy}
                         onClick={geolocation.requestLocation}
-                        sx={{ mr: 1, minWidth: 0, maxWidth: { xs: 92, sm: 'none' }, textTransform: 'none' }}
+                        sx={{ marginInlineEnd: 1, minWidth: 0, maxWidth: { xs: 74, sm: 'none' }, textTransform: 'none' }}
                     >
-                        Use my location
+                        {t('Use my location')}
                     </Button>
 
                     {/* Theme Toggle */}
-                    <Tooltip title={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}>
+                    <Tooltip title={t(theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode')}>
                         <IconButton
                             onClick={toggleTheme}
                             sx={{
-                                mr: 1,
+                                marginInlineEnd: 1,
                                 color: theme === 'light' ? 'var(--color-accent-rust)' : 'var(--color-accent-green)',
                                 backgroundColor: theme === 'light' 
                                     ? 'rgba(230, 126, 34, 0.1)' 
@@ -158,7 +178,7 @@ export default function NavBar() {
                             size="large" 
                             onClick={handleOpenNavMenu} 
                             color="inherit"
-                            aria-label="Open navigation menu"
+                            aria-label={t('Open navigation menu')}
                             sx={{ 
                                 color: 'var(--color-accent-green)',
                                 backgroundColor: 'rgba(39, 174, 96, 0.1)',
@@ -178,8 +198,8 @@ export default function NavBar() {
                         {/* Mobile Menu */}
                         <Menu
                             anchorEl={anchorElNav}
-                            anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
-                            transformOrigin={{ vertical: 'top', horizontal: 'left' }}
+                            anchorOrigin={{ vertical: 'bottom', horizontal: direction === 'rtl' ? 'right' : 'left' }}
+                            transformOrigin={{ vertical: 'top', horizontal: direction === 'rtl' ? 'right' : 'left' }}
                             open={Boolean(anchorElNav)}
                             onClose={() => handleCloseNavMenu()}
                             sx={{ 
@@ -196,8 +216,8 @@ export default function NavBar() {
                         >
                             <MenuItem onClick={handleCloseNavMenu} sx={{ py: 1, px: 2 }}>
                                 <Link href="/map" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', color: 'inherit', width: '100%' }}>
-                                    <MapIcon sx={{ mr: 1, fontSize: 20 }} />
-                                    <Typography textAlign="center" fontWeight={500} fontSize="0.9rem" color="var(--color-text-primary)">Map</Typography>
+                                    <MapIcon sx={{ marginInlineEnd: 1, fontSize: 20 }} />
+                                    <Typography textAlign="center" fontWeight={500} fontSize="0.9rem" color="var(--color-text-primary)">{t('Map')}</Typography>
                                 </Link>
                             </MenuItem>
                             {user && (
@@ -205,21 +225,21 @@ export default function NavBar() {
                                     {user.role === 'admin' && (
                                         <MenuItem onClick={handleCloseNavMenu} sx={{ py: 1, px: 2 }}>
                                             <Link href="/admin-panel" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', color: 'inherit', width: '100%' }}>
-                                                <AdminPanelSettingsIcon sx={{ mr: 1, fontSize: 20 }} />
-                                                <Typography textAlign="center" fontWeight={500} fontSize="0.9rem" color="var(--color-text-primary)">Admin Panel</Typography>
+                                                <AdminPanelSettingsIcon sx={{ marginInlineEnd: 1, fontSize: 20 }} />
+                                                <Typography textAlign="center" fontWeight={500} fontSize="0.9rem" color="var(--color-text-primary)">{t('Admin Panel')}</Typography>
                                             </Link>
                                         </MenuItem>
                                     )}
                                     <MenuItem onClick={handleCloseNavMenu} sx={{ py: 1, px: 2 }}>
                                         <Link href={`/profile/${user._id}`} style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', color: 'inherit', width: '100%' }}>
-                                            <PersonIcon sx={{ mr: 1, fontSize: 20 }} />
-                                            <Typography textAlign="center" fontWeight={500} fontSize="0.9rem" color="var(--color-text-primary)">Profile</Typography>
+                                            <PersonIcon sx={{ marginInlineEnd: 1, fontSize: 20 }} />
+                                            <Typography textAlign="center" fontWeight={500} fontSize="0.9rem" color="var(--color-text-primary)">{t('Profile')}</Typography>
                                         </Link>
                                     </MenuItem>
                                     <MenuItem onClick={handleCloseNavMenu} sx={{ py: 1, px: 2 }}>
                                         <Link href="/add-spot" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', color: 'inherit', width: '100%' }}>
-                                            <AddLocationIcon sx={{ mr: 1, fontSize: 20 }} />
-                                            <Typography textAlign="center" fontWeight={500} fontSize="0.9rem" color="var(--color-text-primary)">Add Spot</Typography>
+                                            <AddLocationIcon sx={{ marginInlineEnd: 1, fontSize: 20 }} />
+                                            <Typography textAlign="center" fontWeight={500} fontSize="0.9rem" color="var(--color-text-primary)">{t('Add Spot')}</Typography>
                                         </Link>
                                     </MenuItem>
                                 </>
@@ -228,21 +248,21 @@ export default function NavBar() {
                                 <>
                                     <MenuItem onClick={handleCloseNavMenu} sx={{ py: 1, px: 2 }}>
                                         <Link href="/login" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', color: 'inherit', width: '100%' }}>
-                                            <LoginIcon sx={{ mr: 1, fontSize: 20 }} />
-                                            <Typography textAlign="center" fontWeight={500} fontSize="0.9rem" color="var(--color-text-primary)">Login</Typography>
+                                            <LoginIcon sx={{ marginInlineEnd: 1, fontSize: 20 }} />
+                                            <Typography textAlign="center" fontWeight={500} fontSize="0.9rem" color="var(--color-text-primary)">{t('Login')}</Typography>
                                         </Link>
                                     </MenuItem>
                                     <MenuItem onClick={handleCloseNavMenu} sx={{ py: 1, px: 2 }}>
                                         <Link href="/register" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', color: 'inherit', width: '100%' }}>
-                                            <PersonAddIcon sx={{ mr: 1, fontSize: 20 }} />
-                                            <Typography textAlign="center" fontWeight={500} fontSize="0.9rem" color="var(--color-text-primary)">Register</Typography>
+                                            <PersonAddIcon sx={{ marginInlineEnd: 1, fontSize: 20 }} />
+                                            <Typography textAlign="center" fontWeight={500} fontSize="0.9rem" color="var(--color-text-primary)">{t('Register')}</Typography>
                                         </Link>
                                     </MenuItem>
                                 </>
                             ) : (
                                 <MenuItem onClick={handleLogout} sx={{ py: 1, px: 2 }}>
-                                    <LogoutIcon sx={{ mr: 1, fontSize: 20 }} />
-                                    <Typography textAlign="center" fontWeight={500} fontSize="0.9rem" color="var(--color-text-primary)">Logout</Typography>
+                                    <LogoutIcon sx={{ marginInlineEnd: 1, fontSize: 20 }} />
+                                    <Typography textAlign="center" fontWeight={500} fontSize="0.9rem" color="var(--color-text-primary)">{t('Logout')}</Typography>
                                 </MenuItem>
                             )}
                         </Menu>
@@ -257,13 +277,13 @@ export default function NavBar() {
                         gap: 1
                     }}>
                         {/* Add Spot Button */}
-                        <Tooltip title={!user ? "You need to login to add a spot" : "Add New Spot"}>
+                        <Tooltip title={t(!user ? 'You need to login to add a spot' : 'Add New Spot')}>
                             <span>
                                 {user ? (
                                     <IconButton
                                         component={Link}
                                         href="/add-spot"
-                                        aria-label="Add New Spot"
+                                        aria-label={t('Add New Spot')}
                                         style={{ textDecoration: 'none' }}
                                         sx={{
                                             color: 'var(--color-surface-elevated)',
@@ -302,7 +322,7 @@ export default function NavBar() {
                         </Tooltip>
 
                         {/* Map Button */}
-                        <Tooltip title="View Map">
+                        <Tooltip title={t('View Map')}>
                             <IconButton
                                 component={Link}
                                 href="/map"
@@ -327,7 +347,7 @@ export default function NavBar() {
                         </Tooltip>
 
                         {user?.role === 'admin' && (
-                            <Tooltip title="Admin Panel">
+                            <Tooltip title={t('Admin Panel')}>
                                 <Link href="/admin-panel" style={{ textDecoration: 'none' }}>
                                     <IconButton
                                         sx={{
@@ -354,7 +374,7 @@ export default function NavBar() {
                         {/* Auth Buttons */}
                         {!user ? (
                             <>
-                                <Tooltip title="Login to your account">
+                                <Tooltip title={t('Login to your account')}>
                                     <Link href="/login" style={{ textDecoration: 'none' }}>
                                         <IconButton
                                             sx={{
@@ -376,7 +396,7 @@ export default function NavBar() {
                                         </IconButton>
                                     </Link>
                                 </Tooltip>
-                                <Tooltip title="Create a new account">
+                                <Tooltip title={t('Create a new account')}>
                                     <Link href="/register" style={{ textDecoration: 'none' }}>
                                         <IconButton
                                             sx={{
@@ -402,7 +422,7 @@ export default function NavBar() {
                         ) : (
                             <>
                                 {/* User Avatar - Links to Profile */}
-                                <Tooltip title="View Profile">
+                                <Tooltip title={t('View Profile')}>
                                     <Link href={`/profile/${user._id}`} style={{ textDecoration: 'none' }}>
                                         <Avatar
                                             alt={user.name}
@@ -410,7 +430,7 @@ export default function NavBar() {
                                             sx={{ 
                                                 width: 40, 
                                                 height: 40, 
-                                                mr: 2,
+                                                marginInlineEnd: 2,
                                                 cursor: 'pointer',
                                                 border: '3px solid var(--color-accent-green)',
                                                 transition: 'all var(--transition-fast)',
