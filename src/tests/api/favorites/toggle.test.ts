@@ -1,12 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import jwt from 'jsonwebtoken';
-import { ObjectId } from 'mongodb';
+import { MongoClient, ObjectId } from 'mongodb';
 import mongoose from 'mongoose';
 import { POST } from '@/app/api/favorites/route';
 import { connectToDatabase } from '@/lib/mongodb';
 import { createMockRequest } from '../../helpers/test-helpers';
 
 const databaseName = `favorites_${randomUUID()}`;
+let cleanupClient: MongoClient | undefined;
 const account = new ObjectId();
 const other = new ObjectId();
 const saved = new ObjectId();
@@ -31,8 +32,10 @@ beforeAll(async () => {
   uri.search = '?directConnection=true';
   process.env.JWT_SECRET = secret;
   await connectToDatabase(uri.toString());
-  await database().collection('skateparks').insertMany([saved, first, second].map(_id => ({ _id })));
-  await database().collection('users').insertMany([
+  const db = database();
+  cleanupClient = new MongoClient(uri.toString());
+  await db.collection('skateparks').insertMany([saved, first, second].map(_id => ({ _id })));
+  await db.collection('users').insertMany([
     { _id: account, favorites: [saved] },
     { _id: other, favorites: [first] },
   ]);
@@ -45,7 +48,17 @@ beforeEach(async () => {
 afterAll(async () => {
   if (originalSecret === undefined) delete process.env.JWT_SECRET;
   else process.env.JWT_SECRET = originalSecret;
-  if (mongoose.connection.db?.databaseName === databaseName) await database().dropDatabase();
+  // Shared teardown can disconnect Mongoose first. The cleanup client uses the
+  // validated setup URI and is allocated before any fixtures can be written.
+  if (!cleanupClient) return;
+  try {
+    await cleanupClient.connect();
+    const db = cleanupClient.db();
+    if (db.databaseName !== databaseName) throw new Error('Refusing to drop an unexpected database');
+    await db.dropDatabase();
+  } finally {
+    await cleanupClient.close();
+  }
 });
 
 function toggle(spotId: unknown, signedIn = true) {
