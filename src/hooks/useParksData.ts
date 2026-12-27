@@ -48,10 +48,9 @@ export function useParksData(): {
             const data = await skateparkClient.getAllSkateparks(1000);
 
             // Update parks data for virtual scrolling
-            setParks(Array.isArray(data) ? data : []);
+            setParks(data);
         } catch (err) {
             logger.error('Failed to fetch parks', err, 'useParksData');
-            setParks([]);
         } finally {
             setIsLoading(false);
         }
@@ -62,28 +61,21 @@ export function useParksData(): {
         await loadParks();
     }, [loadParks]);
 
-    const refreshParks = useCallback(async () => {
+    const refreshParks = useCallback(async (background = false) => {
+        let data: BaseSkatepark[];
         try {
-            // Refresh all parks data for virtual scrolling
-            const data = await skateparkClient.getAllSkateparks(1000);
-
-            // Add robust null checks to prevent crashes
-            const parksData = Array.isArray(data) ? data : [];
-            
-            // Only update if we got valid data, otherwise keep existing data
-            if (parksData.length > 0) {
-                setParks(parksData);
-            }
-            
-            // Clear any deleted spot IDs since we're refreshing
-            setDeletedSpotIds(new Set());
-            
-            // Update last updated timestamp
-            setLastUpdated(new Date());
-
+            data = await skateparkClient.getAllSkateparks(1000);
         } catch (err) {
             logger.error('Error refreshing parks', err, 'useParksData');
-            // Don't clear existing data on error - keep what we have
+            return;
+        }
+
+        // An empty list is authoritative too, including after the last spot is removed.
+        setParks(data);
+        setDeletedSpotIds(new Set());
+        setLastUpdated(new Date());
+        if (background && document.visibilityState === 'visible') {
+            showToastRef.current('Data refreshed in background', 'info');
         }
     }, []);
 
@@ -159,14 +151,12 @@ export function useParksData(): {
         const interval = setInterval(() => {
             // Only refresh if user is actively viewing the page
             if (document.visibilityState === 'visible') {
-                refreshParks();
-                // Show a subtle toast to indicate background refresh
-                showToast('Data refreshed in background', 'info');
+                void refreshParks(true);
             }
         }, refreshInterval);
 
         return () => clearInterval(interval);
-    }, [refreshParks, showToast]);
+    }, [refreshParks]);
 
     // Fetch parks when component mounts
     useEffect(() => {
