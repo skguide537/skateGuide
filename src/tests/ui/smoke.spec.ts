@@ -470,3 +470,46 @@ test('the seeded session survives reload and logout stays anonymous on mobile', 
   await expect(profile).toHaveCount(0);
   await expect(logout).toHaveCount(0);
 });
+
+test.describe('homepage storage recovery', () => {
+  test.use({ serviceWorkers: 'block', colorScheme: 'light' });
+
+  for (const blocked of [true, false]) {
+    test(`browse and change preferences with storage ${blocked ? 'blocked' : 'available'}`, async ({ page }) => {
+      const errors: string[] = [];
+      page.on('pageerror', error => errors.push(error.message));
+      if (blocked) {
+        await page.addInitScript(() => {
+          Object.defineProperty(window, 'localStorage', {
+            get() { throw new DOMException('Synthetic storage denial', 'SecurityError'); },
+          });
+        });
+      }
+
+      await page.goto('/');
+      const plaza = page.getByRole('heading', { name: parkTitle });
+      await expect(plaza).toBeVisible();
+      await page.getByRole('button', { name: 'Switch to dark mode' }).click();
+      await expect(page.locator('body')).toHaveAttribute('data-theme', 'dark');
+      await page.getByRole('button', { name: 'Switch to light mode' }).click();
+      await expect(page.locator('body')).toHaveAttribute('data-theme', 'light');
+
+      const welcome = page.locator('#home-welcome-heading');
+      await expect(welcome).toBeVisible();
+      await welcome.locator('xpath=ancestor::div[button][1]/button').click();
+      await expect(welcome).toBeHidden();
+      await page.getByRole('button', { name: 'Show Welcome Message' }).click();
+      await expect(welcome).toBeVisible();
+
+      const search = page.getByRole('textbox', { name: 'Search spots', exact: true });
+      await search.fill('Tel Aviv Ledge');
+      await expect(page.getByRole('heading', { name: 'E2E Tel Aviv Ledge' })).toBeVisible();
+      await expect(plaza).toHaveCount(0);
+      await search.clear();
+      await expect(plaza).toBeVisible();
+      await page.getByRole('banner').getByRole('link', { name: 'View Map', exact: true }).click();
+      await expect(page.locator('#map-container .leaflet-container')).toBeVisible();
+      expect(errors).toEqual([]);
+    });
+  }
+});
