@@ -1,3 +1,4 @@
+import { BadRequestError } from "@/types/error-models";
 import { NextRequest, NextResponse } from "next/server";
 import { skateparkService } from "@/services/skatepark.service";
 import { getUserFromRequest } from "@/lib/auth-helpers";
@@ -14,15 +15,18 @@ export async function POST(
             return NextResponse.json({ error: "Unauthorized - Please login" }, { status: 401 });
         }
 
-        const { rating } = await request.json();
+        const body = await request.json().catch(() => null);
         const message = await skateparkService.rateSkatepark(
             id,
             currentUser._id.toString(),
-            rating
+            body?.rating
         );
 
         return NextResponse.json({ message });
     } catch (error: any) {
+        if (error instanceof BadRequestError) {
+            return NextResponse.json({ error: error.message }, { status: 400 });
+        }
         return NextResponse.json({ error: error.message }, { status: 500 });
     }
 } 
