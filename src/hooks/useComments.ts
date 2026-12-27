@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback } from 'react';
-import { commentsClient, CommentDTO, ListCommentsResponse } from '@/services/commentsClient';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { commentsClient, CommentDTO } from '@/services/commentsClient';
 import { logger } from '@/lib/logger';
 
 export interface UseCommentsReturn {
@@ -14,74 +14,83 @@ export interface UseCommentsReturn {
     hasMore: boolean;
 }
 
+const limit = 20;
+type CommentPage = Pick<UseCommentsReturn, 'comments' | 'total' | 'page' | 'error'>;
+const empty: CommentPage = { comments: [], total: 0, page: 1, error: null };
+
 export function useComments(skateparkId: string): UseCommentsReturn {
-    const [comments, setComments] = useState<CommentDTO[]>([]);
-    const [total, setTotal] = useState(0);
-    const [page, setPage] = useState(1);
-    const [limit] = useState(20);
-    const [isLoading, setIsLoading] = useState(Boolean(skateparkId));
-    const [completedParkId, setCompletedParkId] = useState<string | null>(null);
-    const [error, setError] = useState<string | null>(null);
+    // A return visit to the same spot must not reuse a previous visit's callbacks or data.
+    const visit = useMemo(() => ({ skateparkId }), [skateparkId]);
+    const [result, setResult] = useState({ ...empty, visit, isLoading: Boolean(skateparkId) });
+    const active = useRef<{
+        visit: typeof visit;
+        request: number;
+        busy: boolean;
+        page: number;
+    } | null>(null);
 
-    const hasMore = comments.length < total;
+    const fetchComments = useCallback(async (page: number) => {
+        const session = active.current;
+        if (!session || session.visit !== visit || !visit.skateparkId) return;
 
-    const fetchComments = useCallback(async (pageNum: number = 1, append: boolean = false) => {
-        if (!skateparkId) return;
+        // Refresh supersedes any pending page. Pagination waits for the current request.
+        const request = ++session.request;
+        session.busy = true;
+        const current = () => active.current === session && session.request === request;
 
         try {
-            const response: ListCommentsResponse = await commentsClient.listComments(
-                skateparkId, 
-                pageNum, 
-                limit
-            );
-
-            if (append) {
-                setComments(prev => [...prev, ...response.items]);
-            } else {
-                setComments(response.items);
-            }
-            
-            setTotal(response.total);
-            setPage(response.page);
+            const response = await commentsClient.listComments(visit.skateparkId, page, limit);
+            if (!current()) return;
+            session.page = response.page;
+            setResult(prev => {
+                const previous = page > 1 && prev.visit === visit ? prev.comments : [];
+                const byId = new Map(previous.map(comment => [comment.id, comment]));
+                for (const comment of response.items) byId.set(comment.id, comment);
+                return {
+                    visit, comments: Array.from(byId.values()), total: response.total,
+                    page: response.page, isLoading: false, error: null
+                };
+            });
         } catch (err) {
-            const errorMessage = err instanceof Error ? err.message : 'Failed to load comments';
-            setError(errorMessage);
+            if (!current()) return;
+            const error = err instanceof Error ? err.message : 'Failed to load comments';
+            setResult(prev => ({ ...(prev.visit === visit ? prev : empty), visit, isLoading: false, error }));
             logger.error('Failed to fetch comments', err, 'useComments');
         } finally {
-            setIsLoading(false);
-            setCompletedParkId(skateparkId);
+            if (current()) session.busy = false;
         }
-    }, [skateparkId, limit]);
+    }, [visit]);
 
-    const loadMore = useCallback(async () => {
-        if (!hasMore || isLoading) return;
-        setIsLoading(true);
-        setError(null);
-        await fetchComments(page + 1, true);
-    }, [fetchComments, page, hasMore, isLoading]);
-
-    const refresh = useCallback(async () => {
-        setIsLoading(true);
-        setError(null);
-        await fetchComments(1, false);
-    }, [fetchComments]);
-
-    // Initial load
     useEffect(() => {
-        void (async () => {
-            await fetchComments(1, false);
-        })();
-    }, [fetchComments]);
+        const session = { visit, request: 0, busy: false, page: 1 };
+        active.current = session;
+        queueMicrotask(() => {
+            // Cleanup, effect replay or an immediate refresh can supersede this load.
+            if (active.current === session && session.request === 0) {
+                void fetchComments(1);
+            }
+        });
+        return () => {
+            if (active.current === session) active.current = null;
+        };
+    }, [visit, fetchComments]);
 
-    return {
-        comments,
-        total,
-        page,
-        limit,
-        isLoading: Boolean(skateparkId && (isLoading || completedParkId !== skateparkId)),
-        error,
-        loadMore,
-        refresh,
-        hasMore
-    };
+    // Initial loading is derived from the visit. Only user actions set it synchronously.
+    const requestPage = useCallback(async (page: number) => {
+        const session = active.current;
+        if (!session || session.visit !== visit || !visit.skateparkId) return;
+        if (page > 1 && (session.busy || page !== session.page + 1)) return;
+        setResult(prev => ({ ...(prev.visit === visit ? prev : empty), visit, isLoading: true, error: null }));
+        await fetchComments(page);
+    }, [visit, fetchComments]);
+
+    const { comments, total, page, error } = result.visit === visit ? result : empty;
+    const isLoading = result.visit === visit ? result.isLoading : Boolean(skateparkId);
+    const hasMore = comments.length < total;
+    const loadMore = useCallback(async () => {
+        if (hasMore && !isLoading) await requestPage(page + 1);
+    }, [requestPage, page, hasMore, isLoading]);
+    const refresh = useCallback(() => requestPage(1), [requestPage]);
+
+    return { comments, total, page, limit, isLoading, error, loadMore, refresh, hasMore };
 }
