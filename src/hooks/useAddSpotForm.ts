@@ -33,7 +33,9 @@ export const useAddSpotForm = (coords: { lat: number; lng: number } | null, setC
     const [photos, setPhotos] = useState<FileList | null>(null);
     const [externalLinks, setExternalLinks] = useState<string[]>([]);
     const [newLink, setNewLink] = useState('');
-    const [isSubmitting, setIsSubmitting] = useState(false);
+    const submitLocked = useRef(false);
+    const [submission, setSubmission] = useState<'idle' | 'saving' | 'saved'>('idle');
+    const isSubmitting = submission !== 'idle';
     const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
     
     // Address state
@@ -73,9 +75,22 @@ export const useAddSpotForm = (coords: { lat: number; lng: number } | null, setC
     const tags = Object.values(Tag);
     const levels = Object.values(SkaterLevel);
 
+    useEffect(() => {
+        if (submission !== 'saved') return;
+        const timer = setTimeout(() => {
+            try {
+                router.push('/');
+            } catch {
+                showToast('Spot saved. Use Home to return to the map.', 'info');
+            }
+        }, 1000);
+        return () => clearTimeout(timer);
+    }, [submission, router, showToast]);
+
     // Form submission
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (submitLocked.current) return;
         setHasAttemptedSubmit(true);
 
         if (!user?._id) return;
@@ -98,8 +113,6 @@ export const useAddSpotForm = (coords: { lat: number; lng: number } | null, setC
             return;
         }
 
-        setIsSubmitting(true);
-
         const spotData = {
             title,
             description,
@@ -120,29 +133,38 @@ export const useAddSpotForm = (coords: { lat: number; lng: number } | null, setC
                 }))
         };
 
-        const formDataToSend = new FormData();
-        formDataToSend.append('data', JSON.stringify(spotData));
-        if (photos) Array.from(photos).forEach(photo => formDataToSend.append('photos', photo));
-
+        // A second submit can arrive before React disables the button.
+        submitLocked.current = true;
+        setSubmission('saving');
+        let spot;
         try {
-            const spot = await skateparkClient.createSkateparkWithFiles(formDataToSend, user._id);
-            showToast(spot?.isApproved === false ? 'Spot submitted for review.' : 'Skatepark added!', 'success');
-            
-            // Invalidate relevant caches
-            invalidateCache('skateparks');
-            invalidateCache('spots');
-            invalidateCache('map-markers');
-            
-            // Set a flag that the home page can check
+            const formDataToSend = new FormData();
+            formDataToSend.append('data', JSON.stringify(spotData));
+            if (photos) Array.from(photos).forEach(photo => formDataToSend.append('photos', photo));
+            spot = await skateparkClient.createSkateparkWithFiles(formDataToSend, user._id);
+        } catch (err: unknown) {
+            submitLocked.current = false;
+            setSubmission('idle');
+            showToast(err instanceof Error ? err.message : 'Unexpected error', 'error');
+            return;
+        }
+
+        // Creation is confirmed. Keep this form locked through navigation.
+        setSubmission('saved');
+        showToast(spot?.isApproved === false ? 'Spot submitted for review.' : 'Skatepark added!', 'success');
+
+        for (const key of ['skateparks', 'spots', 'map-markers']) {
+            try {
+                invalidateCache(key);
+            } catch {
+                // One failing cache subscriber should not block the other refreshes.
+            }
+        }
+        try {
             localStorage.setItem('spotJustAdded', 'true');
             localStorage.setItem('spotAddedAt', Date.now().toString());
-            
-            setTimeout(() => router.push('/'), 1000);
-        } catch (err: unknown) {
-            const errorMessage = err instanceof Error ? err.message : 'Unexpected error';
-            showToast(errorMessage, 'error');
-        } finally {
-            setIsSubmitting(false);
+        } catch {
+            // Refresh hints are optional after a confirmed save.
         }
     };
 

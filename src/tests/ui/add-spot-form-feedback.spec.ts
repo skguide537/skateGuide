@@ -19,7 +19,18 @@ for (const outcome of [
     checkSubmissionFeedback(page, baseURL, outcome.isApproved, outcome.message));
 }
 
-async function checkSubmissionFeedback(page: Page, baseURL: string | undefined, isApproved: boolean | undefined, successMessage: string) {
+test('rapid submits and blocked storage leave a confirmed spot protected until navigation', async ({ page, baseURL }) => {
+  await page.clock.install();
+  await checkSubmissionFeedback(page, baseURL, false, 'Spot submitted for review.', 'blocked storage');
+});
+
+async function checkSubmissionFeedback(
+  page: Page,
+  baseURL: string | undefined,
+  isApproved: boolean | undefined,
+  successMessage: string,
+  scenario: 'retry' | 'blocked storage' = 'retry',
+) {
   const title = 'Synthetic Ledge Submission';
   const description = 'A curb-height ledge with a smooth approach.';
   const failure = 'Could not save your spot. Please try again.';
@@ -50,7 +61,7 @@ async function checkSubmissionFeedback(page: Page, baseURL: string | undefined, 
     if (request.method() !== 'POST') return route.fallback();
 
     submissions.push(request);
-    await route.fulfill(submissions.length === 1
+    await route.fulfill(scenario === 'retry' && submissions.length === 1
       ? { status: 500, json: { message: failure } }
       : { status: 201, json: { title, isApproved } });
   });
@@ -89,6 +100,33 @@ async function checkSubmissionFeedback(page: Page, baseURL: string | undefined, 
   await titleInput.fill(title);
   await expect(submit).toBeEnabled();
   expect(submissions).toHaveLength(0);
+
+  if (scenario === 'blocked storage') {
+    // Keep the redirect window open even on a slow worker.
+    await page.clock.pauseAt(new Date(Date.now() + 5000));
+    await form.evaluate(node => {
+      const original = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (this: Storage, key: string, value: string) {
+        if (key === 'spotJustAdded') {
+          node.setAttribute('data-storage-blocked', 'true');
+          throw new DOMException('Synthetic storage failure', 'QuotaExceededError');
+        }
+        original.call(this, key, value);
+      };
+      const target = node as HTMLFormElement;
+      target.requestSubmit();
+      target.requestSubmit();
+    });
+    await expect(form).toHaveAttribute('data-storage-blocked', 'true');
+    await page.clock.runFor(150);
+    await expect(page.getByRole('alert').getByText(successMessage, { exact: true })).toBeVisible();
+    await expect(form.locator('button[type="submit"]')).toBeDisabled();
+    await form.evaluate(node => (node as HTMLFormElement).requestSubmit());
+    await page.clock.resume();
+    await expect(page).toHaveURL('/');
+    expect(submissions).toHaveLength(1);
+    return;
+  }
 
   await submit.click();
   await expect(page.getByRole('alert').filter({ hasText: failure })).toBeVisible();
