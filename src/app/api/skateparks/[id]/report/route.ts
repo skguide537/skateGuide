@@ -14,7 +14,11 @@ export async function POST(
             return NextResponse.json({ error: "Unauthorized - Please login" }, { status: 401 });
         }
 
-        const { reason } = await request.json();
+        const body = await request.json().catch(() => null);
+        const reason = body?.reason;
+        if (typeof reason !== "string" || !reason.trim() || reason.length > 300) {
+            return NextResponse.json({ error: "Report reason must be nonblank text up to 300 characters." }, { status: 400 });
+        }
         const message = await skateparkService.reportSkatepark(
             id,
             currentUser._id.toString(),
