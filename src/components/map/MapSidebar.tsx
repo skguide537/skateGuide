@@ -1,3 +1,4 @@
+import { useDirection, useTranslation } from '@/i18n/LocaleProvider';
 // Map sidebar component for EnhancedMap
 import { 
   Box, 
@@ -87,6 +88,8 @@ export default function MapSidebar({
   onClearAllFilters,
   onSpotClick
 }: MapSidebarProps) {
+  const t = useTranslation();
+  const rtl = useDirection() === 'rtl';
   const filterLabelId = useId();
   const filterPanelId = `${filterLabelId}-panel`;
   const parentRef = useRef<HTMLDivElement>(null);
@@ -108,17 +111,30 @@ export default function MapSidebar({
       display: 'flex', 
       flexDirection: 'column',
       backgroundColor: 'var(--color-surface)',
-      borderRight: '1px solid var(--color-border)',
+      borderInlineEnd: '1px solid var(--color-border)',
+      ...(rtl && {
+        '& .MuiInputLabel-root': { left: 'auto', right: 0, transformOrigin: 'top right' },
+        '& .MuiInputLabel-outlined': { transform: 'translate(-14px, 16px) scale(1)' },
+        '& .MuiInputLabel-outlined.MuiInputLabel-shrink': { transform: 'translate(-14px, -9px) scale(.75)' },
+        '& .MuiSelect-icon': { right: 'auto', left: 7 },
+        '& .MuiSelect-select': { paddingRight: '14px !important', paddingLeft: '32px !important' },
+        '& .MuiInputAdornment-positionStart': { marginRight: 0, marginInlineEnd: 1 },
+        '& .MuiButton-startIcon': { marginLeft: 1, marginRight: '-4px' },
+        '& .MuiButton-endIcon': { marginRight: 1, marginLeft: '-4px' },
+        '& .MuiFormControlLabel-root': { marginLeft: 2, marginRight: '-11px' },
+        '& .MuiSwitch-switchBase': { left: 'auto', right: 0 },
+        '& .MuiSwitch-switchBase.Mui-checked': { transform: 'translateX(-20px)' },
+      }),
       zIndex: 1000
     }}>
       {/* Header */}
       <Box sx={{ p: 2, borderBottom: '1px solid var(--color-border)', backgroundColor: 'var(--color-surface)' }}>
         <Box display="flex" alignItems="center" justifyContent="space-between" mb={2}>
           <Typography variant="h6" fontWeight="bold" sx={{ color: 'var(--color-text-primary)' }}>
-            Skate Spots
+            {t('Skate Spots')}
           </Typography>
           {isMobile && (
-            <IconButton aria-label="Close skate spots" onClick={onClose}>
+            <IconButton aria-label={t('Close skate spots')} onClick={onClose}>
               <CloseIcon />
             </IconButton>
           )}
@@ -156,13 +172,13 @@ export default function MapSidebar({
               gap: 1
             }}
           >
-            🔍 Search & Discover
+            🔍 {t('Search & Discover')}
           </Typography>
           
                      <TextField
              fullWidth
-             placeholder="Search names, descriptions, and tags"
-             slotProps={{ htmlInput: { 'aria-label': 'Search spots' } }}
+             placeholder={t('Search names, descriptions, and tags')}
+             slotProps={{ htmlInput: { 'aria-label': t('Search spots'), dir: 'auto' } }}
              value={filters.searchTerm}
              onChange={(e) => onUpdateSearchTerm(e.target.value)}
              InputProps={{
@@ -220,7 +236,7 @@ export default function MapSidebar({
               }
             }}
           >
-            {showFilters ? 'Hide Filters' : 'Show Filters'}
+            {t(showFilters ? 'Hide Filters' : 'Show Filters')}
           </Button>
           
           {/* Collapsible Filters */}
@@ -228,7 +244,7 @@ export default function MapSidebar({
             <Box sx={{ pt: 2, borderTop: '1px solid var(--color-border)' }}>
               {/* Type Filter */}
               <FormControl fullWidth sx={{ mb: 2 }}>
-                <InputLabel id={`${filterLabelId}-type`} sx={{ color: 'var(--color-text-secondary)' }}>Type</InputLabel>
+                <InputLabel id={`${filterLabelId}-type`} sx={{ color: 'var(--color-text-secondary)' }}>{t('Type')}</InputLabel>
                 <Select
                   labelId={`${filterLabelId}-type`}
                   value={filters.typeFilter}
@@ -248,15 +264,15 @@ export default function MapSidebar({
                     }
                   }}
                 >
-                  <MenuItem value="all">All Types</MenuItem>
-                  <MenuItem value="park">Parks Only</MenuItem>
-                  <MenuItem value="street">Street Only</MenuItem>
+                  <MenuItem value="all">{t('All Types')}</MenuItem>
+                  <MenuItem value="park">{t('Parks Only')}</MenuItem>
+                  <MenuItem value="street">{t('Street Only')}</MenuItem>
                 </Select>
               </FormControl>
 
               {/* Size Filter */}
               <FormControl fullWidth sx={{ mb: 2 }}>
-                <InputLabel id={`${filterLabelId}-size`} sx={{ color: 'var(--color-text-secondary)' }}>Size</InputLabel>
+                <InputLabel id={`${filterLabelId}-size`} sx={{ color: 'var(--color-text-secondary)' }}>{t('Size')}</InputLabel>
                 <Select
                   labelId={`${filterLabelId}-size`}
                   multiple
@@ -279,7 +295,7 @@ export default function MapSidebar({
                 >
                   {Object.values(Size).map((size) => (
                     <MenuItem key={size} value={size}>
-                      {size}
+                      {t(size)}
                     </MenuItem>
                   ))}
                 </Select>
@@ -287,7 +303,7 @@ export default function MapSidebar({
 
               {/* Level Filter */}
               <FormControl fullWidth sx={{ mb: 2 }}>
-                <InputLabel id={`${filterLabelId}-level`} sx={{ color: 'var(--color-text-secondary)' }}>Level</InputLabel>
+                <InputLabel id={`${filterLabelId}-level`} sx={{ color: 'var(--color-text-secondary)' }}>{t('Level')}</InputLabel>
                 <Select
                   labelId={`${filterLabelId}-level`}
                   multiple
@@ -310,7 +326,7 @@ export default function MapSidebar({
                 >
                   {allLevels.map((level) => (
                     <MenuItem key={level} value={level}>
-                      {level}
+                      {t(level)}
                     </MenuItem>
                   ))}
                 </Select>
@@ -318,7 +334,7 @@ export default function MapSidebar({
 
               {/* Tag Filter */}
               <FormControl fullWidth sx={{ mb: 2 }}>
-                <InputLabel id={`${filterLabelId}-tags`} sx={{ color: 'var(--color-text-secondary)' }}>Tags</InputLabel>
+                <InputLabel id={`${filterLabelId}-tags`} sx={{ color: 'var(--color-text-secondary)' }}>{t('Tags')}</InputLabel>
                 <Select
                   labelId={`${filterLabelId}-tags`}
                   multiple
@@ -341,7 +357,7 @@ export default function MapSidebar({
                 >
                   {uniqueTags.map((tag) => (
                     <MenuItem key={tag} value={tag}>
-                      {tag}
+                      {t(tag)}
                     </MenuItem>
                   ))}
                 </Select>
@@ -356,14 +372,14 @@ export default function MapSidebar({
                     color="primary"
                   />
                 }
-                label="Distance Filter"
+                label={t('Distance Filter')}
                 sx={{ mb: 1 }}
               />
               
               {filters.distanceFilterEnabled && (
                 <Box sx={{ mb: 2 }}>
                   <Typography variant="body2" sx={{ color: 'var(--color-text-secondary)', mb: 1 }}>
-                    Within {filters.distanceFilter}km
+                    {rtl ? `עד ${filters.distanceFilter} ק״מ` : `Within ${filters.distanceFilter}km`}
                   </Typography>
                   <Slider
                     value={filters.distanceFilter}
@@ -387,7 +403,7 @@ export default function MapSidebar({
               {/* Rating Filter */}
               <Box sx={{ mb: 2 }}>
                 <Typography variant="body2" sx={{ color: 'var(--color-text-secondary)', mb: 1 }}>
-                  Rating: {filters.ratingFilter[0]} - {filters.ratingFilter[1]} stars
+                  {rtl ? 'דירוג:' : 'Rating:'} <bdi>{filters.ratingFilter[0]} - {filters.ratingFilter[1]}</bdi> {rtl ? 'כוכבים' : 'stars'}
                 </Typography>
                 <Slider
                   value={filters.ratingFilter}
@@ -422,7 +438,7 @@ export default function MapSidebar({
                     }
                   }}
                 >
-                  Clear All Filters
+                  {t('Clear All Filters')}
                 </Button>
               )}
             </Box>
@@ -433,7 +449,7 @@ export default function MapSidebar({
         {hasActiveFilters && (
           <Box sx={{ mt: 2 }}>
             <Typography variant="body2" sx={{ color: 'var(--color-text-secondary)', mb: 1 }}>
-              Active Filters:
+              {t('Active Filters:')}
             </Typography>
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
               {filterSummary.map((filter, index) => (
@@ -464,7 +480,7 @@ export default function MapSidebar({
         {isLoading && (
           <Box sx={{ mt: 2, textAlign: 'center', p: 3 }}>
             <Typography variant="body1" sx={{ color: 'var(--color-text-secondary)' }}>
-              Loading spots...
+              {t('Loading spots...')}
             </Typography>
           </Box>
         )}
@@ -475,7 +491,7 @@ export default function MapSidebar({
         {filteredSpots && filteredSpots.length > 0 && (
           <Box sx={{ mt: 2, flex: 1 }}>
             <Typography variant="h6" sx={{ color: 'var(--color-text-primary)', mb: 2, fontWeight: 600 }}>
-              Spots
+              {t('Spots')}
             </Typography>
             
             {/* Virtual Scrolling Container */}
@@ -524,7 +540,7 @@ export default function MapSidebar({
                             }}
                           >
                             <ListItemText
-                              primary={spot.title}
+                              primary={<bdi>{spot.title}</bdi>}
                               primaryTypographyProps={{
                                 variant: 'body1',
                                 sx: { fontWeight: 600, color: 'var(--color-text-primary)' }
@@ -532,21 +548,21 @@ export default function MapSidebar({
                               secondary={
                                 <>
                                   <Box component="span" sx={{ display: 'block', color: 'var(--color-text-secondary)', mb: 0.5 }}>
-                                    {spot.isPark ? '🏟️ Park' : '🛹 Street Spot'}
+                                    {spot.isPark ? `🏟️ ${t('Park')}` : `🛹 ${t('Street Spot')}`}
                                   </Box>
                                   {spot.size && (
                                     <Box component="span" sx={{ display: 'block', color: 'var(--color-text-secondary)', mb: 0.5 }}>
-                                      Size: {spot.size}
+                                      {t('Size')}: {t(spot.size)}
                                     </Box>
                                   )}
                                   {spot.levels && spot.levels.length > 0 && (
                                     <Box component="span" sx={{ display: 'block', color: 'var(--color-text-secondary)', mb: 0.5 }}>
-                                        Levels: {spot.levels.join(', ')}
+                                        {t('Levels')}: {spot.levels.map(t).join(', ')}
                                       </Box>
                                   )}
                                   {spot.avgRating && (
                                     <Box component="span" sx={{ display: 'block', color: 'var(--color-text-secondary)' }}>
-                                      ⭐ {spot.avgRating.toFixed(1)} stars
+                                      ⭐ {spot.avgRating.toFixed(1)} {rtl ? 'כוכבים' : 'stars'}
                                     </Box>
                                   )}
                                 </>
@@ -568,14 +584,14 @@ export default function MapSidebar({
         {filteredSpots && filteredSpots.length === 0 && !isLoading && (
           <Box sx={{ mt: 2, textAlign: 'center', p: 3 }}>
             <Typography variant="body1" sx={{ color: 'var(--color-text-secondary)' }}>
-              No spots found matching your filters.
+              {t('No spots found matching your filters.')}
             </Typography>
             <Button
               variant="outlined"
               onClick={onClearAllFilters}
               sx={{ mt: 2 }}
             >
-              Clear Filters
+              {t('Clear Filters')}
             </Button>
           </Box>
         )}

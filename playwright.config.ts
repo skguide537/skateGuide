@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { localeCookie } from './src/i18n/locale';
 
 const isCI = Boolean(process.env.GITHUB_ACTIONS || process.env.CI);
 
@@ -18,6 +19,20 @@ export default defineConfig({
   globalSetup: './src/tests/ui/global-setup.ts',
   use: {
     baseURL: 'http://localhost:3000',
+    // Existing scenarios exercise English. Locale scenarios start without this cookie.
+    storageState: {
+      cookies: [{
+        name: localeCookie,
+        value: 'en',
+        domain: 'localhost',
+        path: '/',
+        expires: -1,
+        httpOnly: false,
+        secure: false,
+        sameSite: 'Lax',
+      }],
+      origins: [],
+    },
     trace: isCI ? 'retain-on-failure' : 'off',
     screenshot: isCI ? 'only-on-failure' : 'off',
     actionTimeout: 15000,

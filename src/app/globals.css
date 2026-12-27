@@ -109,7 +109,7 @@ body[data-theme="light"] {
 }
 
 /* Keep the map controls and attribution in the viewport below the navbar. */
-body:has(> .map-page) {
+body:has(> .route-content > .map-page) {
   display: flex;
   flex-direction: column;
   height: 100dvh;
@@ -282,4 +282,8 @@ h6[lang^="he-"] {
 /* Override MUI Typography font to use body font (ensures Hebrew consistency) */
 .MuiTypography-root {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+}
+
+.route-content {
+  display: contents;
 }

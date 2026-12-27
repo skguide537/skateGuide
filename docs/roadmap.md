@@ -18,7 +18,7 @@
 | P1 | [Reproducible developer setup](https://github.com/skguide537/skateGuide/issues/97) | Autonomous |
 | P1 | [Supported CI action runtimes](https://github.com/skguide537/skateGuide/issues/98) | Autonomous |
 | P1 | [Explicit location access](https://github.com/skguide537/skateGuide/issues/99) | Autonomous |
-| P2 | [Hebrew/RTL rollout and default language](https://github.com/skguide537/skateGuide/issues/100) | Product-owner approval |
+| P2 | [Hebrew/RTL rollout and default language](https://github.com/skguide537/skateGuide/issues/100) | Approved for shared navigation and map discovery |
 | P2 | [Contribution moderation and launch gates](https://github.com/skguide537/skateGuide/issues/101) | Product-owner approval |
 | P2 | [Real-service staging verification](https://github.com/skguide537/skateGuide/issues/102) | Blocked by external dependency |
 

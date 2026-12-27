@@ -1,4 +1,6 @@
 // Custom hook for EnhancedMap state and logic
+import { useLocale } from '@/i18n/LocaleProvider';
+import { mapFilterSummaryHebrew, mapResultsHebrew } from '@/i18n/hebrew';
 import { useState, useRef, useMemo, useCallback, useEffect } from 'react';
 import { Map } from 'leaflet';
 import { useCache } from '@/context/ToastContext';
@@ -75,15 +77,19 @@ export const useEnhancedMap = (userLocation: [number, number] | null) => {
     MapFilterService.hasActiveFilters(filterState.filters), [filterState.filters]
   );
 
+  const locale = useLocale();
+
   // Filter summary
   const filterSummary = useMemo(() => 
-    MapFilterService.getFilterSummary(filterState.filters), [filterState.filters]
+    locale === 'he' ? mapFilterSummaryHebrew(filterState.filters) : MapFilterService.getFilterSummary(filterState.filters),
+    [filterState.filters, locale]
   );
 
   // Results summary
   const resultsSummary = useMemo(() => 
-    MapFilterService.getResultsSummary(spots.length, filteredSpots.length), 
-    [spots.length, filteredSpots.length]
+    locale === 'he' ? mapResultsHebrew(spots.length, filteredSpots.length)
+      : MapFilterService.getResultsSummary(spots.length, filteredSpots.length),
+    [spots.length, filteredSpots.length, locale]
   );
 
   // Map style handlers

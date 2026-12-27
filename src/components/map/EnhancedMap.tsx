@@ -1,6 +1,7 @@
 'use client';
 
-import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
+import { useDirection, useTranslation } from '@/i18n/LocaleProvider';
+import { MapContainer, TileLayer, Marker, Popup, useMap, ZoomControl } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useEffect, useRef } from 'react';
 import { Map } from 'leaflet';
@@ -97,6 +98,8 @@ export default function EnhancedMap({ userLocation }: MapProps) {
     // Map ref
     setMapRef
   } = useEnhancedMap(userLocation);
+  const direction = useDirection();
+  const t = useTranslation();
 
   // Set map ref when component mounts
   useEffect(() => {
@@ -106,7 +109,7 @@ export default function EnhancedMap({ userLocation }: MapProps) {
 
   
   if (error) {
-    return <div>Error: {error}</div>;
+    return <div role="alert">{t('Error:')} {t(error)}</div>;
   }
 
   const mapCenter = MapService.getMapCenter(userLocation);
@@ -153,9 +156,15 @@ export default function EnhancedMap({ userLocation }: MapProps) {
         <MapContainer
           center={mapCenter}
           zoom={defaultZoom}
+          zoomControl={false}
           style={{ height: '100%', width: '100%' }}
           ref={setMapRef}
         >
+          <ZoomControl
+            position={direction === 'rtl' ? 'topright' : 'topleft'}
+            zoomInTitle={t('Zoom in')}
+            zoomOutTitle={t('Zoom out')}
+          />
           {/* Map Style Controller */}
           <MapStyleControllerWrapper 
             currentStyle={currentMapStyle} 
@@ -177,7 +186,7 @@ export default function EnhancedMap({ userLocation }: MapProps) {
               icon={MapService.getMyLocationIcon()}
             >
               <Popup>
-                <Typography variant="body2">Your Location</Typography>
+                <Typography variant="body2">{t('Your Location')}</Typography>
               </Popup>
             </Marker>
           )}
@@ -208,7 +217,7 @@ export default function EnhancedMap({ userLocation }: MapProps) {
         <Box sx={{ 
           position: 'absolute', 
           top: 16, 
-          right: 16, 
+          insetInlineEnd: 16,
           display: 'flex', 
           flexDirection: 'column', 
           gap: 1,
@@ -216,7 +225,7 @@ export default function EnhancedMap({ userLocation }: MapProps) {
           pointerEvents: 'auto'
         }}>
           {/* Map Style Toggle */}
-          <Tooltip title="Change Map Style">
+          <Tooltip title={t('Change Map Style')}>
             <IconButton
               onClick={() => {
                 const styles = Object.keys(MapService.MAP_STYLES);
@@ -243,7 +252,7 @@ export default function EnhancedMap({ userLocation }: MapProps) {
           </Tooltip>
 
           {/* Sidebar Toggle */}
-          <Tooltip title="Toggle Sidebar">
+          <Tooltip title={t('Toggle Sidebar')}>
             <IconButton
               onClick={toggleSidebar}
               sx={{
@@ -292,7 +301,8 @@ export default function EnhancedMap({ userLocation }: MapProps) {
       {/* Mobile Sidebar Drawer */}
       {isMobile && (
         <Drawer
-          anchor="left"
+          anchor={direction === 'rtl' ? 'right' : 'left'}
+          SlideProps={{ direction: direction === 'rtl' ? 'left' : 'right' }}
           open={filterState.sidebarOpen}
           onClose={toggleSidebar}
           sx={{
