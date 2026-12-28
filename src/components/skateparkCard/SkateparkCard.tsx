@@ -23,8 +23,8 @@ interface SkateparkCardProps {
     description: string;
     tags: string[];
     photoNames: string[];
-    distanceKm: number;
-    coordinates: { lat: number; lng: number };
+    distanceKm?: number;
+    coordinates?: { lat: number; lng: number };
     isPark: boolean;
     size: string;
     levels: string[];
@@ -59,8 +59,9 @@ const SkateparkCard = memo(function SkateparkCard({
     const isAdmin = user?.role === 'admin';
     
     const openInMaps = () => {
+        if (!coordinates) return;
         const url = `https://www.google.com/maps/search/?api=1&query=${coordinates.lat},${coordinates.lng}`;
-        window.open(url, '_blank');
+        window.open(url, '_blank', 'noopener,noreferrer');
     };
 
     const handleDelete = async (e: React.MouseEvent) => {
@@ -162,15 +163,18 @@ const SkateparkCard = memo(function SkateparkCard({
                             />
                         ))}
                     </Stack>
-                    <Typography variant="body2" sx={{ mb: 1 }}>
-                        {distanceKm.toFixed(1)} km from your location
-                    </Typography>
+                    {typeof distanceKm === 'number' && (
+                        <Typography variant="body2" sx={{ mb: 1 }}>
+                            {distanceKm.toFixed(1)} km from your location
+                        </Typography>
+                    )}
                     
                     {/* Navigation buttons - kept for useful functionality */}
                     <Stack direction="row" spacing={1} mt={1}>
                         <Button
                             variant="contained"
                             size="small"
+                            disabled={!coordinates}
                             onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
                                 e.stopPropagation();
                                 openInMaps();
@@ -189,10 +193,12 @@ const SkateparkCard = memo(function SkateparkCard({
                         <Button
                             variant="outlined"
                             size="small"
+                            disabled={!coordinates}
                             onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
                                 e.stopPropagation();
+                                if (!coordinates) return;
                                 const wazeUrl = `https://waze.com/ul?ll=${coordinates.lat},${coordinates.lng}&navigate=yes`;
-                                window.open(wazeUrl, '_blank');
+                                window.open(wazeUrl, '_blank', 'noopener,noreferrer');
                             }}
                             sx={{
                                 borderColor: '#2F2F2F',

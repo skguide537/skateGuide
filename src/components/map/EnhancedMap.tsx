@@ -133,7 +133,7 @@ export default function EnhancedMap({ userLocation }: MapProps) {
       width: '100vw'
     }}>
       {/* Sidebar */}
-      <MapSidebar
+      {!isMobile && <MapSidebar
         isMobile={isMobile}
         sidebarOpen={filterState.sidebarOpen}
         showFilters={filterState.showFilters}
@@ -158,7 +158,7 @@ export default function EnhancedMap({ userLocation }: MapProps) {
         onUpdateRatingFilter={updateRatingFilter}
         onClearAllFilters={clearAllFilters}
         onSpotClick={handleSpotClick}
-      />
+      />}
 
       {/* Map Container */}
       <Box sx={{ flexGrow: 1, position: 'relative', zIndex: 1 }}>
@@ -206,18 +206,19 @@ export default function EnhancedMap({ userLocation }: MapProps) {
             const icon = MapService.createCustomIcon(spot.isPark, spot.size, spot.levels);
             
             return (
-            <Marker
-              key={spot._id}
+              <Marker
+                key={JSON.stringify([spot._id, lat, lng, spot.title])}
+                title={spot.title}
                 position={[lat, lng]}
                 icon={icon}
                 eventHandlers={{
                   click: () => handleSpotClick(spot)
                 }}
-            >
-              <Popup>
-                <RichPopup spot={spot} onViewDetails={handleViewDetails} />
-              </Popup>
-            </Marker>
+              >
+                <Popup>
+                  <RichPopup spot={spot} onViewDetails={handleViewDetails} />
+                </Popup>
+              </Marker>
             );
           })}
         </MapContainer>
@@ -346,7 +347,10 @@ export default function EnhancedMap({ userLocation }: MapProps) {
             onUpdateDistanceFilter={updateDistanceFilter}
             onUpdateRatingFilter={updateRatingFilter}
             onClearAllFilters={clearAllFilters}
-            onSpotClick={handleSpotClick}
+            onSpotClick={spot => {
+              handleSpotClick(spot);
+              toggleSidebar();
+            }}
           />
         </Drawer>
       )}

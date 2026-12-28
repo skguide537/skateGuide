@@ -1,6 +1,7 @@
 'use client';
 
 import { Box, Typography, Grid } from '@mui/material';
+import { spotCoordinates } from '@/utils/spotCoordinates';
 import SkateparkCard from '../skateparkCard/SkateparkCard';
 
 interface SpotsTabProps {
@@ -44,11 +45,7 @@ export default function SpotsTab({ spots, isLoading }: SpotsTabProps) {
               description={spot.description || ''}
               tags={spot.tags || []}
               photoNames={spot.photoNames || []}
-              distanceKm={0} // We don't need distance on profile page
-              coordinates={{
-                lat: spot.location.coordinates[1],
-                lng: spot.location.coordinates[0]
-              }}
+              coordinates={spotCoordinates(spot.location?.coordinates)}
               isPark={spot.isPark}
               size={spot.size}
               levels={spot.levels}
