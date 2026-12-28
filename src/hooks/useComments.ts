@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { commentsClient, CommentDTO } from '@/services/commentsClient';
 import { logger } from '@/lib/logger';
 
+type Change = { kind: 'created' | 'updated'; comment: CommentDTO } | { kind: 'deleted'; id: string };
+
 export interface UseCommentsReturn {
     comments: CommentDTO[];
     total: number;
@@ -11,6 +13,8 @@ export interface UseCommentsReturn {
     error: string | null;
     loadMore: () => Promise<void>;
     refresh: () => Promise<void>;
+    confirmChange: (change: Change) => boolean;
+    isCurrentVisit: () => boolean;
     hasMore: boolean;
 }
 
@@ -92,5 +96,29 @@ export function useComments(skateparkId: string): UseCommentsReturn {
     }, [requestPage, page, hasMore, isLoading]);
     const refresh = useCallback(() => requestPage(1), [requestPage]);
 
-    return { comments, total, page, limit, isLoading, error, loadMore, refresh, hasMore };
+    const isCurrentVisit = useCallback(() => active.current?.visit === visit, [visit]);
+
+    // Keep confirmed writes visible even if the following list request fails.
+    const confirmChange = useCallback((change: Change) => {
+        if (!isCurrentVisit()) return false;
+        setResult(prev => {
+            const data = prev.visit === visit ? prev : { ...empty, visit, isLoading: false };
+            if (change.kind === 'deleted') {
+                const remaining = data.comments.filter(item => item.id !== change.id);
+                return { ...data, comments: remaining, total: data.total - (data.comments.length - remaining.length) };
+            }
+            const { comment } = change;
+            if (change.kind === 'created' && !data.comments.some(item => item.id === comment.id)) {
+                return { ...data, comments: [comment, ...data.comments], total: data.total + 1 };
+            }
+            // Mutation responses can lack populated author details. Keep list permissions and attribution.
+            return { ...data, comments: data.comments.map(item => item.id === comment.id
+                ? { ...item, body: comment.body, editedAt: comment.editedAt, updatedAt: comment.updatedAt }
+                : item) };
+        });
+        void refresh();
+        return true;
+    }, [visit, refresh, isCurrentVisit]);
+
+    return { comments, total, page, limit, isLoading, error, loadMore, refresh, hasMore, confirmChange, isCurrentVisit };
 }

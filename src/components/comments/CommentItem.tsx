@@ -38,41 +38,56 @@ export default function CommentItem({
   const [isEditing, setIsEditing] = useState(false);
   const [editBody, setEditBody] = useState(comment.body);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const pending = useRef(false);
   const editButtonRef = useRef<HTMLButtonElement>(null);
   const deleteButtonRef = useRef<HTMLButtonElement>(null);
 
-  const { editComment, isEditing: isEditLoading, error: editError } = useEditComment();
-  const { deleteComment, isDeleting, error: deleteError } = useDeleteComment();
+  const { editComment, isEditing: isEditLoading, error: editError, clearError: clearEditError } = useEditComment();
+  const { deleteComment, isDeleting, error: deleteError, clearError: clearDeleteError } = useDeleteComment();
 
   const isOwner = currentUserId && comment.userId === currentUserId;
   const canEdit = comment.canEdit;
   const canDelete = comment.canDelete;
 
   const handleEdit = async () => {
+    if (pending.current || !editBody.trim()) return;
     if (editBody.trim() === comment.body.trim()) {
-      setIsEditing(false);
+      handleCancelEdit(true);
       return;
     }
 
+    pending.current = true;
+    let updated: CommentDTO;
     try {
-      const updatedComment = await editComment(comment.id, editBody);
-      onCommentUpdated(updatedComment);
-      setIsEditing(false);
+      updated = await editComment(comment.id, editBody);
     } catch (err: any) {
       onError(err.message || 'Failed to edit comment');
+      return;
+    } finally {
+      pending.current = false;
     }
+    setIsEditing(false);
+    onCommentUpdated(updated);
   };
 
   const handleDelete = async () => {
+    if (pending.current) return;
+    pending.current = true;
     try {
       await deleteComment(comment.id);
-      onCommentDeleted(comment.id);
     } catch (err: any) {
       onError(err.message || 'Failed to delete comment');
+      return;
+    } finally {
+      pending.current = false;
     }
+    setShowDeleteConfirm(false);
+    onCommentDeleted(comment.id);
   };
 
   const handleCancelEdit = (restoreFocus: boolean) => {
+    if (pending.current) return;
+    clearEditError();
     setEditBody(comment.body);
     setIsEditing(false);
     if (restoreFocus) editButtonRef.current?.focus();
@@ -167,7 +182,11 @@ export default function CommentItem({
                   ref={editButtonRef}
                   aria-label="Edit comment"
                   size="small"
-                  onClick={() => setIsEditing(true)}
+                  disabled={isDeleting || isEditLoading}
+                  onClick={() => {
+                    if (!isEditing) setEditBody(comment.body);
+                    setIsEditing(true);
+                  }}
                   sx={{ 
                     color: 'var(--color-text-secondary)',
                     '&:hover': { color: 'var(--color-primary)' }
@@ -183,6 +202,7 @@ export default function CommentItem({
                   ref={deleteButtonRef}
                   aria-label="Delete comment"
                   size="small"
+                  disabled={isDeleting || isEditLoading}
                   onClick={() => setShowDeleteConfirm(true)}
                   sx={{ 
                     color: 'var(--color-text-secondary)',
@@ -207,7 +227,7 @@ export default function CommentItem({
             value={editBody}
             onChange={(e) => setEditBody(e.target.value)}
             onKeyDown={handleKeyDown}
-            disabled={isEditLoading}
+            disabled={isEditLoading || isDeleting}
             sx={{
               mb: 2,
               '& .MuiOutlinedInput-root': {
@@ -227,6 +247,7 @@ export default function CommentItem({
               },
             }}
             inputProps={{
+              'aria-label': 'Edit comment text',
               maxLength: 2000,
             }}
           />
@@ -235,7 +256,7 @@ export default function CommentItem({
             <Button
               size="small"
               onClick={(event) => handleCancelEdit(event.detail === 0)}
-              disabled={isEditLoading}
+              disabled={isEditLoading || isDeleting}
               sx={{ color: 'var(--color-text-secondary)' }}
             >
               <Close fontSize="small" sx={{ mr: 0.5 }} />
@@ -245,7 +266,7 @@ export default function CommentItem({
               size="small"
               variant="contained"
               onClick={handleEdit}
-              disabled={isEditLoading || editBody.trim().length === 0}
+              disabled={isEditLoading || isDeleting || editBody.trim().length === 0}
               sx={{
                 backgroundColor: 'var(--color-primary)',
                 color: 'var(--color-text-on-primary)',
@@ -291,10 +312,11 @@ export default function CommentItem({
             <Button
               size="small"
               onClick={(event) => {
+                clearDeleteError();
                 setShowDeleteConfirm(false);
                 if (event.detail === 0) deleteButtonRef.current?.focus();
               }}
-              disabled={isDeleting}
+              disabled={isDeleting || isEditLoading}
               sx={{ color: 'var(--color-text-secondary)' }}
             >
               Cancel
@@ -304,7 +326,7 @@ export default function CommentItem({
               variant="contained"
               color="error"
               onClick={handleDelete}
-              disabled={isDeleting}
+              disabled={isDeleting || isEditLoading}
               sx={{
                 backgroundColor: 'var(--color-error)',
                 color: 'var(--color-text-on-error)',
