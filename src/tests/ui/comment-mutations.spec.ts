@@ -28,6 +28,14 @@ test('comment drafts survive rejection and confirmed writes survive a list failu
       if (method === 'GET') return offline
         ? route.fulfill({ status: 503, json: {} })
         : route.fulfill({ json: { items: body ? [item()] : [], total: body ? 1 : 0, page: 1, limit: 20 } });
+      const payload = method === 'DELETE' ? null : request.postDataJSON();
+      if (method === 'POST') {
+        expect(path).toBe('/api/comments');
+        expect(payload).toEqual({ skateparkId, commentBody: 'My draft' });
+      } else if (method === 'PATCH') {
+        expect(path).toBe('/api/comments/' + id);
+        expect(payload).toEqual({ commentBody: 'Changed' });
+      }
       const reject = !writes.includes(method);
       writes.push(method);
       if (reject) return route.fulfill({ status: 503, json: { error: method + ' unavailable' } });
@@ -36,8 +44,8 @@ test('comment drafts survive rejection and confirmed writes survive a list failu
         offline = true;
         return route.fulfill({ json: { success: true, message: 'Comment deleted successfully' } });
       }
-      body = request.postDataJSON().body;
-      return route.fulfill({ json: item() });
+      body = payload.commentBody;
+      return route.fulfill({ status: method === 'POST' ? 201 : 200, json: item() });
     }
     if (path.startsWith('/api/')) return route.abort();
     return route.continue();
