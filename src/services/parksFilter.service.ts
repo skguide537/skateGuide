@@ -31,7 +31,7 @@ export class ParksFilterService {
         let filtered = parks
             .filter(park => park && park._id && !deletedSpotIds.has(park._id))
             .filter(park => this.applyFilters(park, filterState, userCoords, favorites))
-            .map(park => this.addDistanceAndMetadata(park, userCoords, deletingSpotIds))
+            .map(park => this.addDistanceAndMetadata(park, userCoords, deletingSpotIds, filterState))
             .filter(Boolean) as FilteredSkatepark[];
 
         // Apply sorting
@@ -78,21 +78,8 @@ export class ParksFilterService {
             if (!hasMatchingTag) return false;
         }
 
-        // Distance filter
-        if (filterState.distanceFilterEnabled) {
-            if (!userCoords) {
-                // Without user coordinates we can't evaluate the distance filter; allow the item through.
-                return true;
-            }
-
-            const distance = UtilityService.getDistanceKm(
-                userCoords.lat,
-                userCoords.lng,
-                park.location.coordinates[1],
-                park.location.coordinates[0]
-            );
-            if (distance > filterState.distanceFilter) return false;
-        }
+        // Preserve the existing fallback when location is unavailable.
+        if (filterState.distanceFilterEnabled && !userCoords) return true;
 
         // Rating filter
         if (filterState.ratingFilterEnabled && (park.avgRating < filterState.ratingFilter[0] || park.avgRating > filterState.ratingFilter[1])) return false;
@@ -108,7 +95,8 @@ export class ParksFilterService {
     private static addDistanceAndMetadata(
         park: BaseSkatepark,
         userCoords: { lat: number; lng: number } | null,
-        deletingSpotIds: Set<string>
+        deletingSpotIds: Set<string>,
+        filterState: FilterState
     ): FilteredSkatepark | null {
         if (!park || !park.location || !park.location.coordinates) return null;
         
@@ -124,6 +112,11 @@ export class ParksFilterService {
                 parkCoords.lng
             )
             : null;
+
+        // Reuse the distance displayed on the card and used for sorting.
+        if (filterState.distanceFilterEnabled && distanceKm !== null && distanceKm > filterState.distanceFilter) {
+            return null;
+        }
 
         return {
             ...park,
