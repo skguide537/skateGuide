@@ -11,6 +11,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import DeleteIcon from '@mui/icons-material/Delete';
 import Link from 'next/link';
 import Image from 'next/image';
+import { mapEmbed, spotCoordinates } from '@/utils/spotCoordinates';
 import { useParams } from 'next/navigation';
 import FastCarousel from '@/components/ui/FastCarousel';
 import FavoriteButton from '@/components/common/FavoriteButton';
@@ -26,11 +27,6 @@ import { UtilityService } from '@/services/utility.service';
 import { Size, Tag, SkaterLevel } from '@/types/enums';
 
 type Park = Awaited<ReturnType<typeof skateparkClient.getSkateparkById>>;
-
-function toMapsLink(lat?: number, lng?: number) {
-  if (typeof lat !== 'number' || typeof lng !== 'number') return undefined;
-  return `https://www.google.com/maps?q=${lat},${lng}&hl=es;z=14`;
-}
 
 function hostLabel(url: string) {
   try {
@@ -88,17 +84,11 @@ export default function ParkDetailsPage() {
     return () => { cancelled = true; };
   }, [id, showToast]);
 
-  const mapsHref = useMemo(() => {
-    const lat = (park as any)?.location?.coordinates?.[1];
-    const lng = (park as any)?.location?.coordinates?.[0];
-    return toMapsLink(lat, lng);
-  }, [park]);
-
+  const mapUrl = mapEmbed(park?.location?.coordinates);
   const distanceText = useMemo(() => {
-    const lat = (park as any)?.location?.coordinates?.[1];
-    const lng = (park as any)?.location?.coordinates?.[0];
-    if (!userCoords || typeof lat !== 'number' || typeof lng !== 'number') return undefined;
-    const km = UtilityService.getDistanceKm(userCoords.lat, userCoords.lng, lat, lng);
+    const point = spotCoordinates(park?.location?.coordinates);
+    if (!userCoords || !point) return undefined;
+    const km = UtilityService.getDistanceKm(userCoords.lat, userCoords.lng, point.lat, point.lng);
     return UtilityService.formatDistance(km);
   }, [park, userCoords]);
 
@@ -265,7 +255,7 @@ export default function ParkDetailsPage() {
 
   if (loading) return <Loading />;
 
-  if (!park) {
+  if (!park || park._id?.toLowerCase() !== id.toLowerCase()) {
     return (
       <Container maxWidth="lg" sx={{ mt: 6 }}>
         <Typography variant="h6" color="error">Park not found</Typography>
@@ -276,7 +266,7 @@ export default function ParkDetailsPage() {
   const {
     _id, title, description, tags = [], photoNames = [], isPark,
     size, levels = [], externalLinks = [], avgRating,
-    createdBy, favoritesCount, commentsCount, location,
+    createdBy, favoritesCount, commentsCount,
   } = park as any;
 
   return (
@@ -465,7 +455,7 @@ export default function ParkDetailsPage() {
       <CollapsibleCommentSection skateparkId={_id} />
 
       {/* Embedded map moved below comments */}
-      {location?.coordinates?.length === 2 && (
+      {mapUrl && (
         <Box sx={{ borderRadius: 'var(--radius-lg)', overflow: 'hidden', boxShadow: 'var(--shadow-md)', border: '1px solid var(--color-border)', my: 4 }}>
           <iframe
             title={`Map of ${title}`}
@@ -474,7 +464,7 @@ export default function ParkDetailsPage() {
             loading="lazy"
             style={{ border: 0 }}
             allowFullScreen
-            src={`https://www.google.com/maps?q=${location.coordinates[1]},${location.coordinates[0]}&hl=es;z=14&output=embed`}
+            src={mapUrl}
           />
         </Box>
       )}

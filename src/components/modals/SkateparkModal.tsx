@@ -1,5 +1,7 @@
 'use client';
 
+import { mapEmbed } from '@/utils/spotCoordinates';
+import { useLocale } from '@/i18n/LocaleProvider';
 import Loading from "@/components/loading/Loading";
 import { useTheme } from '@/context/ThemeContext';
 import { useToast } from '@/context/ToastContext';
@@ -57,7 +59,6 @@ function OpenSkateparkModal({
   description,
   tags,
   photoNames,
-  coordinates,
   isPark,
   size,
   levels,
@@ -135,10 +136,6 @@ function OpenSkateparkModal({
       sentAt: string;
     }[];
 
-    const resolvedCoordinates = source?.location?.coordinates
-      ? { lat: source.location.coordinates[1], lng: source.location.coordinates[0] }
-      : coordinates;
-
     const resolvedCreatedBy = (() => {
       const detailCreator = source?.createdBy;
       if (detailCreator && typeof detailCreator === 'object' && '_id' in detailCreator) {
@@ -162,7 +159,6 @@ function OpenSkateparkModal({
       levels: source?.levels ?? levels ?? [],
       avgRating: source?.avgRating ?? avgRating ?? 0,
       distanceKm,
-      coordinates: resolvedCoordinates,
       externalLinks: normalizedExternalLinks,
       createdBy: resolvedCreatedBy,
     };
@@ -177,7 +173,6 @@ function OpenSkateparkModal({
     levels,
     avgRating,
     distanceKm,
-    coordinates,
     externalLinks,
     createdBy,
   ]);
@@ -191,12 +186,12 @@ function OpenSkateparkModal({
     size: resolvedSize,
     levels: resolvedLevels,
     avgRating: resolvedAvgRating,
-    coordinates: resolvedCoordinates,
     externalLinks: resolvedExternalLinks,
     createdBy: resolvedCreatedBy,
     distanceKm: resolvedDistanceKm,
   } = resolvedData;
 
+  const hebrew = useLocale() === 'he';
   const isLoading = (!resolvedPhotoNames || resolvedPhotoNames.length === 0) && (isFetching || !parkDetails) && !fetchError;
 
   if (isLoading) return <Loading />;
@@ -206,9 +201,7 @@ function OpenSkateparkModal({
   const safeLevels = resolvedLevels || [];
   const safeExternalLinks = resolvedExternalLinks || [];
 
-  const locationEmbedUrl = resolvedCoordinates
-    ? `https://www.google.com/maps?q=${resolvedCoordinates.lat},${resolvedCoordinates.lng}&hl=es;z=14&output=embed`
-    : null;
+  const locationEmbedUrl = parkDetails?._id?.toLowerCase() === _id.toLowerCase() ? mapEmbed(parkDetails.location?.coordinates) : undefined;
 
   return (
     <Dialog 
@@ -560,11 +553,12 @@ function OpenSkateparkModal({
                   fontSize: '0.875rem'
                 }}
               >
-                Location
+                {hebrew ? 'מיקום' : 'Location'}
               </Typography>
             </Box>
             {locationEmbedUrl ? (
               <iframe
+                title={hebrew ? `מפה של ${resolvedTitle}` : `Map of ${resolvedTitle}`}
                 width="100%"
                 height={260}
                 loading="lazy"
@@ -588,7 +582,7 @@ function OpenSkateparkModal({
                   fontStyle: 'italic'
                 }}
               >
-                Location unavailable
+                {hebrew ? 'המיקום אינו זמין' : 'Location unavailable'}
               </Box>
             )}
           </Box>

@@ -1,4 +1,5 @@
 // Custom hook for EnhancedMap state and logic
+import { spotCoordinates } from '@/utils/spotCoordinates';
 import { useLocale } from '@/i18n/LocaleProvider';
 import { mapFilterSummaryHebrew, mapResultsHebrew } from '@/i18n/hebrew';
 import { useState, useRef, useMemo, useCallback, useEffect } from 'react';
@@ -13,7 +14,7 @@ import { skateparkClient } from '@/services/skateparkClient';
 
 export const useEnhancedMap = (userLocation: [number, number] | null) => {
   // Core state
-  const [spots, setSpots] = useState<BaseSkatepark[]>([]);
+  const [records, setSpots] = useState<BaseSkatepark[]>([]);
   const [selectedSpot, setSelectedSpot] = useState<BaseSkatepark | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -71,6 +72,9 @@ export const useEnhancedMap = (userLocation: [number, number] | null) => {
     }
   }, [userLocation]);
 
+  // Invalid locations cannot be passed to Leaflet or the distance filter.
+  const spots = useMemo(() => records.filter(spot => spotCoordinates(spot?.location?.coordinates)), [records]);
+
   // Filtered spots
   const filteredSpots = useMemo(() => {
     return MapFilterService.filterSkateparks(spots, filterState.filters, userLocation);
@@ -118,9 +122,9 @@ export const useEnhancedMap = (userLocation: [number, number] | null) => {
 
   const handleSpotClick = useCallback((spot: BaseSkatepark) => {
     // Fly to the spot location
-    if (mapRef.current) {
-      const [lng, lat] = spot.location.coordinates;
-      MapService.flyToLocation(mapRef.current, lat, lng, 16);
+    const point = spotCoordinates(spot.location?.coordinates);
+    if (mapRef.current && point) {
+      MapService.flyToLocation(mapRef.current, point.lat, point.lng, 16);
     }
     
     // Don't open modal - let the popup handle it
@@ -204,7 +208,7 @@ export const useEnhancedMap = (userLocation: [number, number] | null) => {
     // State
     spots,
     filteredSpots,
-    selectedSpot,
+    selectedSpot: selectedSpot && filteredSpots.includes(selectedSpot) ? selectedSpot : null,
     isLoading,
     error,
     currentMapStyle,
